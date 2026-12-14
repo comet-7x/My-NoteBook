@@ -37,14 +37,14 @@ curl https://api.openai.com/v1/chat/completions \
 
 请求体核心字段：
 
-| 字段 | 作用 |
-|---|---|
-| `model` | 模型名（自建服务里就是其部署的模型名） |
-| `messages` | 对话历史数组，**整个协议的灵魂**（见第 2 节） |
-| `tools` | 可用工具定义（agent 的关键，见第 4 节） |
-| `tool_choice` | `auto` / `none` / `required` / 指定某个工具 |
-| `temperature` / `max_tokens` | 采样参数、最大生成 token 数 |
-| `stream` | `true` 则走 SSE 流式返回 |
+| 字段                           | 作用                                    |
+| ---------------------------- | ------------------------------------- |
+| `model`                      | 模型名（自建服务里就是其部署的模型名）                   |
+| `messages`                   | 对话历史数组，**整个协议的灵魂**（见第 2 节）            |
+| `tools`                      | 可用工具定义（agent 的关键，见第 4 节）              |
+| `tool_choice`                | `auto` / `none` / `required` / 指定某个工具 |
+| `temperature` / `max_tokens` | 采样参数、最大生成 token 数                     |
+| `stream`                     | `true` 则走 SSE 流式返回                    |
 
 鉴权统一是 HTTP Bearer：`Authorization: Bearer <key>`。
 
