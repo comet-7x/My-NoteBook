@@ -7,7 +7,7 @@ aliases: []
 
 # 第 1 课：最小 Agent 循环
 
-> 参考资料：[`minimal-agent.com`](https://minimal-agent.com/#our-first-prototype-in-50-lines) · [`docs/advanced/control_flow.md`](/Users/comet/WorkSpace/Project/Python/mini-swe-agent/docs/advanced/control_flow.md)
+> 参考资料：[`minimal-agent.com`](https://minimal-agent.com/#our-first-prototype-in-50-lines) · `docs/advanced/control_flow.md`
 
 ## 1. Agent 在做什么
 
@@ -53,16 +53,15 @@ Coding Agent 做的事，就是在模型外面套一个 `while` 循环，替它�
 
 ## 3. 运行一个 2 步的最小例子
 
-为了不依赖网络和 API Key，这里用仓库自带的测试模型 [`DeterministicModel`](/Users/comet/WorkSpace/Project/Python/mini-swe-agent/src/minisweagent/models/test_models.py#L104-L130)。它可以提前指定模型每一轮返回什么：
+为了不依赖网络和 API Key，这里用仓库自带的测试模型 `DeterministicModel`（`src/minisweagent/models/test_models.py`）。它可以提前指定模型每一轮返回什么：
 
 - 第 1 轮返回：`"先看当前目录"`，命令为 `pwd`；
 - 第 2 轮返回：`"交卷完成"`，命令为 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` 和 `echo 'All done!'`。
 
-在仓库根目录运行：
+在已安装 `mini-swe-agent` 的 Python 环境中运行下面命令（若使用 `uv` 或虚拟环境，把 `python` 换成 `uv run python` 或你自己的解释器路径即可）：
 
 ```bash
-cd /Users/comet/WorkSpace/Project/Python/mini-swe-agent
-MSWEA_SILENT_STARTUP=1 .venv/bin/python - <<'PY'
+MSWEA_SILENT_STARTUP=1 python - <<'PY'
 from minisweagent.agents.default import DefaultAgent
 from minisweagent.environments.local import LocalEnvironment
 from minisweagent.models.test_models import DeterministicModel, make_output
@@ -86,14 +85,14 @@ for i, m in enumerate(agent.messages):
 PY
 ```
 
-输出共 6 条消息（`[0]` 到 `[5]`）：
+输出共 6 条消息（`[0]` 到 `[5]`），其中 `pwd` 会打印你当前所在的工作目录：
 
 ```text
 最终结果: {'exit_status': 'Submitted', 'submission': 'All done!\n'}
 [0] role=system    | content='You are a helpful coding assistant.' | extra={}
 [1] role=user      | content='Task: 看看当前在哪个文件夹' | extra={}
 [2] role=assistant | content='先看当前目录' | extra={'actions': [{'command': 'pwd'}], 'cost': 0.01, 'timestamp': ...}
-[3] role=user      | content='<returncode>0</returncode>\n<output>\n/Users/comet/WorkSpace/Project/Python/mini-swe-agent\n</output>' | extra={'raw_output': '/Users/comet/WorkSpace/Project/Python/mini-swe-agent\n', 'returncode': 0, 'timestamp': ..., 'exception_info': ''}
+[3] role=user      | content='<returncode>0</returncode>\n<output>\n/path/to/your/cwd\n</output>' | extra={'raw_output': '/path/to/your/cwd\n', 'returncode': 0, 'timestamp': ..., 'exception_info': ''}
 [4] role=assistant | content='交卷完成' | extra={'actions': [{'command': "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 'All done!'"}], 'cost': 0.01, 'timestamp': ...}
 [5] role=exit      | content='All done!\n' | extra={'exit_status': 'Submitted', 'submission': 'All done!\n'}
 ```
@@ -102,7 +101,7 @@ PY
 
 ## 4. 一步步看这 6 条消息怎么生成的
 
-对照 [`src/minisweagent/agents/default.py`](/Users/comet/WorkSpace/Project/Python/mini-swe-agent/src/minisweagent/agents/default.py#L88-L157)，整个过程按顺序发生：
+对照 `src/minisweagent/agents/default.py`（`DefaultAgent.run` / `step` / `query` / `execute_actions`），整个过程按顺序发生：
 
 ### 初始化
 调用 `agent.run("看看当前在哪个文件夹")` 后，`DefaultAgent` 先往 `self.messages` 写入两条消息：
@@ -118,7 +117,7 @@ PY
 
 ### 第 2 轮循环（`step()`）
 1. **再次调用模型（`self.query()`）**：模型这次看到 `[0, 1, 2, 3]`，返回 **`[4] role="assistant"`**，准备执行 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 'All done!'`。`[4]` 先被加入 `self.messages`。
-2. **检测结束条件（`self.execute_actions()`）**：`LocalEnvironment.execute()` 运行命令后，调用 [`LocalEnvironment._check_finished()`](/Users/comet/WorkSpace/Project/Python/mini-swe-agent/src/minisweagent/environments/local.py#L45-L56)。它检查两个条件：
+2. **检测结束条件（`self.execute_actions()`）**：`LocalEnvironment.execute()` 运行命令后，调用 `LocalEnvironment._check_finished()`（`src/minisweagent/environments/local.py`）。它检查两个条件：
    - 输出第一行去掉首尾空白后是否为 `COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`；
    - `returncode` 是否等于 `0`。
    两个条件都满足，于是把后面的内容 `'All done!\n'` 记为 `submission`，并直接抛出异常 `raise Submitted(...)`，异常里携带一条 `role="exit"` 的消息。
@@ -128,7 +127,7 @@ PY
 
 ## 5. 对应到 `DefaultAgent` 控制流
 
-官方 [`docs/advanced/control_flow.md`](/Users/comet/WorkSpace/Project/Python/mini-swe-agent/docs/advanced/control_flow.md) 里的核心结构，去掉次要分支后就是这几行：
+官方 `docs/advanced/control_flow.md` 里的核心结构，去掉次要分支后就是这几行：
 
 ```python
 while True:
@@ -141,7 +140,7 @@ while True:
         break
 ```
 
-用继承自 [`InterruptAgentFlow`](/Users/comet/WorkSpace/Project/Python/mini-swe-agent/src/minisweagent/exceptions.py#L1-L26) 的异常来控制停机，比层层传递状态标志位更直接：`LocalEnvironment` 或 `query()` 发现需要中断时直接把消息放进异常抛出，最外层的 `while True` 统一把消息加入 `self.messages` 并判断是否退出。
+用继承自 `InterruptAgentFlow`（`src/minisweagent/exceptions.py`）的异常来控制停机，比层层传递状态标志位更直接：`LocalEnvironment` 或 `query()` 发现需要中断时直接把消息放进异常抛出，最外层的 `while True` 统一把消息加入 `self.messages` 并判断是否退出。
 
 ---
 
@@ -150,8 +149,7 @@ while True:
 如果命令虽然打印了 `COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`，但退出码是非 0，`_check_finished()` 不会触发 `Submitted`。下面把第 2 步改成 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && false`（退出码为 `1`），并加上第 3 步重新提交：
 
 ```bash
-cd /Users/comet/WorkSpace/Project/Python/mini-swe-agent
-MSWEA_SILENT_STARTUP=1 .venv/bin/python - <<'PY'
+MSWEA_SILENT_STARTUP=1 python - <<'PY'
 from minisweagent.agents.default import DefaultAgent
 from minisweagent.environments.local import LocalEnvironment
 from minisweagent.models.test_models import DeterministicModel, make_output
