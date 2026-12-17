@@ -7,130 +7,175 @@ aliases: []
 
 # 第 1 课：最小 Agent 循环
 
-> 参考资料：[`minimal-agent.com`](https://minimal-agent.com/#our-first-prototype-in-50-lines) · `docs/advanced/control_flow.md`
+> 参考资料：[`minimal-agent.com`](https://minimal-agent.com/#our-first-prototype-in-50-lines) · `docs/advanced/control_flow.md` · `docs/models/quickstart.md`
 
 ## 1. 为什么需要一个循环
 
-大模型本身只能接收文字、输出文字，不能直接打开你电脑上的终端执行命令。
+大模型本身只能接收文字和工具定义，然后输出文字或“我想调用哪个工具”的请求，不能自己打开你的电脑终端运行命令。
 
-如果不用循环，你每次都得充当“人工传话筒”：问一次模型 → 模型说“我想运行 `pwd`” → 你自己在终端敲 `pwd` → 把结果复制回对话框 → 再问模型下一步。
+如果不用循环，你每次都得当“人工传话筒”：把问题发给模型 → 模型回复“请运行 `pwd`” → 你自己在终端敲 `pwd`（意思是“打印当前工作目录路径”）→ 把结果复制回去 → 再问下一步。
 
-Coding Agent 做的事，就是在模型外面套一个 `while` 循环（不断重复执行同一套步骤，直到满足退出条件），替模型把“跑命令 + 传回结果”自动化：
+Coding Agent 做的事，就是在真实大模型外面套一个 `while` 循环（不断重复执行同一套步骤，直到满足退出条件），替模型把“跑命令 + 把结果还给模型”自动化：
 
-1. 把目前的对话记录发给模型；
-2. 模型回复接下来想执行的终端命令（例如 `pwd`，意思是“打印当前工作目录路径”）；
-3. 程序在本地的 bash（最常见的命令行解释器，用来接收并执行终端命令）里运行这条命令，拿到输出；
-4. 把输出放回对话记录，再发给模型；
-5. 重复上面的过程，直到满足结束信号。
+1. 把对话记录和可用工具说明书发给真实模型；
+2. 模型在回复里发出一个工具调用请求（`tool_calls`，表示它想运行某条终端命令）；
+3. 程序在本地的 bash（最常见的命令行解释器，用来接收并执行终端命令）里执行这条命令，拿到输出；
+4. 把执行结果放回对话记录，再发给模型；
+5. 如果模型没按规矩调用工具或命令失败，把错误信息也放回对话记录，让模型在下一轮自己修正；
+6. 重复上面过程，直到模型执行约定好的结束命令。
 
-这一课我们**先不急着看完整框架**，而是按“先造出 3 个小零件（每造一个就单独跑通） → 再把它们放进一个 `while` 循环串起来 → 最后对照 `mini-swe-agent` 真实源码”的顺序走一遍。
+这一课按“先准备真实模型 → 逐个写出并跑通 3 个小零件 → 再把它们放进 `while` 循环串起来 → 最后对照 `mini-swe-agent` 真实源码”的顺序完成。
 
 ---
 
-## 2. 先造出 3 个小零件
+## 2. 先配好你的真实模型
 
-### 零件 1：对话记录 `messages` 和模型 `FakeModel`
+`mini-swe-agent` 使用 `litellm`（一个统一封装 OpenAI、Anthropic、DeepSeek、本地模型等上百家接口的 Python 库）来调用大模型。
 
-在代码里，模型每次拿到的“上下文”，是一个 Python 列表（`list`，按顺序存放多项数据），通常叫 `messages`。列表里的每一条消息都是一个字典（`dict`，由“键: 值”组成的结构）：
-
-```python
-{
-    "role": "assistant",          # 这条消息是谁发的
-    "content": "先看当前目录",     # 消息正文
-    "extra": { ... }              # 给程序自己用的附加数据
-}
-```
-
-- **`role`**：消息来源。常见的有 `"system"`（开头的规则说明）、`"user"`（用户输入，纯文本模式下也用来把终端结果传给模型）、`"assistant"`（模型回复）、`"exit"`（框架内部用来标记运行结束）。
-- **`content`**：消息的文本内容。
-- **`extra`**：程序自己记录的内部字段（比如要执行的命令、花费 `cost`、命令退出码 `returncode`、结束原因 `exit_status`）。请求真实大模型前会去掉 `extra`，模型只看 `role` 和 `content`。
-
-连真实大模型需要网络和 API Key（调用云端模型服务的付费密钥）。为了先看清循环本身，我们手写一个最简单的离线模拟模型 `FakeModel`：不管你传什么 `messages`，它只按顺序返回你提前写好的 `assistant` 回复。
-
-在终端运行下面这段代码，单独测试“向模型问一轮”（若使用 `uv` 或虚拟环境，把 `python` 换成 `uv run python` 或你的解释器路径即可）：
+如果你之前已经运行过仓库的初始化命令 `mini-extra config setup`，跳过下面这步即可（`mini-swe-agent` 会自动从你的全局 `.env` 文件读取配置）。否则，在当前终端运行前先设置你的模型名和 API Key（调用云端模型服务的密钥），按你实际使用的服务商任选其一：
 
 ```bash
-python - <<'PY'
-class FakeModel:
-    def __init__(self, replies: list[dict]):
-        self.replies = replies
-        self.step = 0
+# 示例 A：OpenAI 或兼容接口（若用自定义/中转地址，可再加 OPENAI_API_BASE）
+export MSWEA_MODEL_NAME="openai/gpt-5.4-mini"
+export OPENAI_API_KEY="你的密钥"
 
-    def query(self, messages: list[dict]) -> dict:
-        # 真实模型会去掉消息里的 extra 再发给云端接口；这里按顺序取预设回复
-        reply = self.replies[self.step]
-        self.step += 1
-        return reply
+# 示例 B：DeepSeek
+export MSWEA_MODEL_NAME="deepseek/deepseek-chat"
+export DEEPSEEK_API_KEY="你的密钥"
+```
 
+> **命令说明**：
+> - **`export 变量名="值"`**：在当前终端窗口里设置环境变量，设置后接下来运行的每条命令都能读到它（不同于写在单条命令最前面、只生效一次的临时变量）。
+> - **`MSWEA_MODEL_NAME`**：`mini-swe-agent` 约定的默认模型环境变量，格式通常是 `服务商/模型名`（详见 `docs/models/quickstart.md`）。
 
-model = FakeModel([
-    {"role": "assistant", "content": "先看当前目录", "extra": {"command": "pwd"}},
-])
+---
+
+## 3. 先造出 3 个真实零件
+
+### 零件 1：用 `BASH_TOOL` 向真实模型发一次请求
+
+在 `mini-swe-agent` v2 中，传给大模型的对话记录是一个 Python 列表（`list`，按顺序存放多项数据），叫 `messages`。里面每条消息是一个字典（`dict`，由“键: 值”组成），常见的 5 种角色（`role`）如下：
+
+- `"system"`：开头给模型的规则说明；
+- `"user"`：用户输入的任务（以及模型格式出错时发回去的纠错提醒）；
+- `"assistant"`：模型返回的回复（除了文字 `content`，还会带一个 `tool_calls` 列表，记录它要调的工具和参数）；
+- `"tool"`：程序把终端命令的执行结果还给模型时用的角色；
+- `"exit"`：`mini-swe-agent` 内部用来标记任务结束的消息（只留给框架自己用，不会发给大模型）。
+
+为了让真实模型知道它可以操作终端，请求接口时还要附带一份工具说明书 `BASH_TOOL`（采用 JSON Schema 格式告诉模型：你有一个叫 `bash` 的工具，参数是字符串 `command`）。
+
+先在终端运行下面这段代码，单独测试“带着 `BASH_TOOL` 向真实模型问一次”（若使用 `uv` 或虚拟环境，把 `python` 换成 `uv run python` 或你的解释器路径即可）：
+
+```bash
+MSWEA_SILENT_STARTUP=1 python - <<'PY'
+import os
+import litellm
+import minisweagent  # 导入时会自动加载 mini-extra config setup 保存的全局 .env
+
+BASH_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "bash",
+        "description": "Execute a bash command",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "command": {"type": "string", "description": "The bash command to execute"}
+            },
+            "required": ["command"],
+        },
+    },
+}
+
+model_name = os.getenv("MSWEA_MODEL_NAME")
+assert model_name, "请先通过 export MSWEA_MODEL_NAME=... 或 mini-extra config setup 配置模型名"
+
 messages = [
-    {"role": "system", "content": "You are a helpful coding assistant."},
-    {"role": "user", "content": "Task: 看看当前在哪个文件夹"},
+    {"role": "system", "content": "You are a helpful coding assistant. Always use the bash tool."},
+    {"role": "user", "content": "Task: 用命令查看当前工作目录"},
 ]
-print(model.query(messages))
+
+response = litellm.completion(model=model_name, messages=messages, tools=[BASH_TOOL])
+msg = response.choices[0].message.model_dump()
+print("模型回复角色:", msg["role"])
+print("模型文字说明:", msg.get("content"))
+print("模型工具调用:", msg.get("tool_calls"))
 PY
 ```
 
 > **这里的新写法说明**：
+> - **`MSWEA_SILENT_STARTUP=1`**：写在命令最前面，表示“仅对这一次运行临时设置环境变量”。对照 `src/minisweagent/__init__.py` 和 `src/minisweagent/models/__init__.py`，未设置它时导入 `mini-swe-agent` 会打印版本号、v2 迁移链接、全局配置文件路径，以及（设置限额时的）全局花费/调用上限提示；设为 `1` 可屏蔽这些启动横幅，让输出更干净。
 > - **`python - <<'PY'` 到最后的 `PY`**：终端的 Here-Document（多行输入）语法，不用新建 `.py` 文件就能直接运行多行 Python 代码。`-` 让 `python` 从标准输入读代码；`<<'PY'` 把到单独一行 `PY` 为止的内容传入；`'PY'` 加单引号防止终端提前展开 `$` 或反斜杠。
-> - **`class FakeModel:` 与 `def __init__(self, ...):`**：定义一个叫 `FakeModel` 的类；`__init__` 在创建对象时自动执行，`self` 代表当前这个对象本身，用来把 `replies` 和计数器 `step` 存到对象身上。
+> - **`os.getenv("MSWEA_MODEL_NAME")`**：从环境变量读取模型名；后面的 `assert 条件, "提示"` 是断言检查，如果没读到模型名就立刻报错提醒。
+> - **`response.choices[0].message.model_dump()`**：大模型接口可能返回多个候选项，`.choices[0]` 取第 1 条消息对象，`.model_dump()` 把它转成普通的 Python 字典，方便查看和存进 `messages`。
 
-运行后会打印一条字典，说明“问一次模型”这个零件已经能工作了：模型回复“先看当前目录”，并把想执行的命令 `pwd` 放进了 `extra["command"]`。
+运行后，你会看到真实模型返回了 `role: assistant`，以及类似下面的 `tool_calls`：
+
+```text
+模型工具调用: [{'id': 'call_...', 'type': 'function', 'function': {'name': 'bash', 'arguments': '{"command": "pwd"}'}}]
+```
+
+注意两点真实情况（这也是为什么必须用真模型实验）：
+1. **`arguments` 是一段 JSON 字符串**（例如 `'{"command": "pwd"}'`），不是现成的字典，下一步需要用 `json.loads(...)` 解析；
+2. **每个工具调用都有一个唯一编号 `id`**（如 `'call_...'`），后面把命令输出还给模型时必须带着一模一样的 `tool_call_id`。
 
 ---
 
-### 零件 2：命令执行器 `execute_command`
+### 零件 2：解析 `tool_calls` 并执行命令，组装 `role="tool"` 消息
 
-拿到模型想跑的命令 `"pwd"` 后，需要第二个零件替它在电脑上真正执行，并把结果包装成模型能看懂的字符串。
+拿到真实模型返回的 `tool_call` 后，第二个零件要做三件事：
+1. 用 Python 标准库 `json.loads(...)` 把参数字符串解析成字典，取出 `command`；
+2. 用标准库 `subprocess.run(...)` 在本机终端执行这条命令；
+3. 把退出码和输出打包成一条 **`role="tool"`** 的字典，填上对应的 `tool_call_id`。
 
-我们用 Python 自带的标准库 `subprocess` 来执行终端命令，并运行一次看看输出：
+单独运行下面代码，测试解析一个 `tool_call` 并在本机执行 `pwd`：
 
 ```bash
 python - <<'PY'
+import json
 import subprocess
 
 
-def execute_command(command: str) -> str:
+def execute_tool_call(tool_call_id: str, arguments_json: str) -> dict:
+    args = json.loads(arguments_json)
+    command = args["command"]
     result = subprocess.run(command, shell=True, capture_output=True, text=True)
-    return f"<returncode>{result.returncode}</returncode>\n<output>\n{result.stdout}</output>"
+    output = result.stdout + result.stderr
+    return {
+        "role": "tool",
+        "tool_call_id": tool_call_id,
+        "content": f"<returncode>{result.returncode}</returncode>\n<output>\n{output}</output>",
+    }
 
 
-print(execute_command("pwd"))
+tool_msg = execute_tool_call("call_demo_1", '{"command": "pwd"}')
+print(tool_msg)
 PY
 ```
 
 > **这里的新写法说明**：
-> - **`import subprocess` 与 `subprocess.run(...)`**：`subprocess` 是 Python 自带的“子进程”标准库，用来在代码里启动终端运行命令。
->   - `shell=True`：把字符串当成终端命令交给系统 shell（如 bash）执行；
->   - `capture_output=True`：拦截命令输出存进 `result.stdout`，不直接打印到屏幕；
->   - `text=True`：把输出直接转成普通字符串（而不是原始字节）。
+> - **`import json` 与 `json.loads(arguments_json)`**：`json` 是处理 JSON 文本的标准库，`json.loads` 把字符串 `'{"command": "pwd"}'` 转回 Python 字典 `{"command": "pwd"}`。
+> - **`import subprocess` 与 `subprocess.run(...)`**：`subprocess` 是 Python 自带的“子进程”标准库，用来启动终端执行命令。
+>   - `shell=True`：把字符串交给系统 shell（如 bash）执行；
+>   - `capture_output=True`：拦截输出存进对象，不直接刷屏；
+>   - `text=True`：直接返回字符串，而不是原始字节。
+> - **`result.stdout + result.stderr`**：`stdout` 是命令的正常输出，`stderr` 是错误输出（比如命令敲错时的报错信息），拼在一起模型才能看见完整现场。
 > - **`result.returncode`**：命令退出码（终端约定：`0` 表示执行成功，非 `0` 表示失败）。
-> - **`f"..."` 与 `\n`**：`f"..."` 是格式化字符串，会把 `{...}` 里的变量值直接填进文本；`\n` 表示换行。
+> - **`tool_call_id`**：大模型接口硬性要求——如果 `assistant` 消息发起了 `tool_calls`，下一轮请求里每一条调用都必须配一条同 `tool_call_id` 的 `role="tool"` 消息，否则接口会直接报错拒收。
 
-运行后会打印类似下面的内容（路径取决于你当前的终端目录）：
-
-```text
-<returncode>0</returncode>
-<output>
-/path/to/your/cwd
-</output>
-```
+运行后会打印一条包含当前目录和 `returncode=0` 的 `role="tool"` 字典。
 
 ---
 
-### 零件 3：交卷暗号与 `Submitted` 结束异常
+### 零件 3：交卷暗号 `Submitted` 异常
 
-有了模型和执行器，还缺最后一个关键零件：**循环什么时候停下来？**
+模型不可能一直查下去，需要一个停下来的信号。`mini-swe-agent` 与模型约定：当模型执行一条命令，**退出码等于 `0`**，且**输出第一行去掉首尾空白后正好是 `COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`**，就表示任务结束，后面的输出就是最终交卷内容。
 
-`mini-swe-agent` 与模型约定了一个结束暗号：只要命令**成功执行（`returncode == 0`）**，且**输出第一行正好是 `COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`**，就表示任务结束，后面剩下的行就是最终交卷内容。
-
-当 `execute_command` 检测到这个暗号时，我们不层层返回真假标志，而是直接抛出一个自定义异常 `Submitted`，把要写入 `messages` 的 `role="exit"` 消息直接甩给最外层。先单独运行测试一下这个机制：
+当 `execute_tool_call` 检测到暗号成立时，它直接抛出自定义异常 `Submitted`，把 `role="exit"` 的结束消息甩给最外层。先单独跑通这个异常机制：
 
 ```bash
 python - <<'PY'
+import json
 import subprocess
 
 
@@ -139,9 +184,11 @@ class Submitted(Exception):
         self.exit_message = exit_message
 
 
-def execute_command(command: str) -> str:
-    result = subprocess.run(command, shell=True, capture_output=True, text=True)
-    lines = result.stdout.splitlines()
+def execute_tool_call(tool_call_id: str, arguments_json: str) -> dict:
+    args = json.loads(arguments_json)
+    result = subprocess.run(args["command"], shell=True, capture_output=True, text=True)
+    output = result.stdout + result.stderr
+    lines = output.splitlines()
     if result.returncode == 0 and lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT":
         submission = "\n".join(lines[1:])
         raise Submitted({
@@ -149,43 +196,58 @@ def execute_command(command: str) -> str:
             "content": submission,
             "extra": {"exit_status": "Submitted", "submission": submission},
         })
-    return f"<returncode>{result.returncode}</returncode>\n<output>\n{result.stdout}</output>"
+    return {
+        "role": "tool",
+        "tool_call_id": tool_call_id,
+        "content": f"<returncode>{result.returncode}</returncode>\n<output>\n{output}</output>",
+    }
 
 
 try:
-    execute_command("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 'All done!'")
+    execute_tool_call("call_demo_2", '{"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\\necho Done!"}')
 except Submitted as e:
     print("捕获到结束信号:", e.exit_message)
 PY
 ```
 
 > **这里的新写法说明**：
-> - **`echo`**：终端命令，把后面的文字原样打印出来。两行 `echo` 之间用 `\n` 隔开，表示先打印暗号，再打印正文 `'All done!'`。
-> - **`class Submitted(Exception):`**：定义一个继承自 Python 内置 `Exception`（异常基类）的异常类。只有继承了 `Exception`，才能在函数里用 `raise` 抛出、在外面用 `try / except` 接住。
-> - **`splitlines()`、`.strip()`、`"\n".join(lines[1:])`**：`splitlines()` 按换行把多行输出拆成列表；`strip()` 去掉首尾空白；`lines[1:]` 取第 1 行之后的所有剩余行，再用 `"\n".join(...)` 拼回字符串。
-
-运行后会打印 `捕获到结束信号: {'role': 'exit', 'content': 'All done!', ...}`，说明只要命令成功且第一行喊出暗号，就能立刻把结果打包成 `role="exit"` 抛出来。
+> - **`echo`**：终端命令，把后面的文字原样打印出来；`\n` 表示换行。
+> - **`class Submitted(Exception):`**：定义一个继承自 Python 内置 `Exception`（异常基类）的新类，这样函数里才能用 `raise` 抛出、外面才能用 `try / except` 接住。
+> - **`splitlines()`、`.strip()`、`"\n".join(lines[1:])`**：`splitlines()` 按换行把输出拆成列表；`strip()` 去掉首尾空白；`lines[1:]` 取第 1 行之后的剩余行，再用 `"\n".join(...)` 拼回字符串。
 
 ---
 
-## 3. 把 3 个零件组装成最小 Agent 循环
+## 4. 把 3 个零件组装起来，跑通真实模型循环
 
-现在你手里已经有 3 个亲手跑通的零件了：
-1. `FakeModel`（收到 `messages`，吐出带命令的 `assistant` 消息）；
-2. `execute_command`（运行命令，返回 `<returncode>...</returncode>` 观察文本）；
-3. `Submitted`（发现交卷暗号时直接抛出 `role="exit"` 消息）。
+现在把刚才跑通的 3 个零件拼进一个文件 `s01_minimal_loop.py`，补上一个约 25 行的 `run_agent(model_name, task)` 主循环。
 
-最后一步，只需要写一个十几行的 `run_agent(model, task)` 函数，用 `while True` 把它们串在一起：
+同时，既然面对的是**真实大模型**，必须考虑一个真实世界里一定会遇到的问题：**万一某一轮模型只回了一段话，忘了带 `tool_calls`，或者传了非法的工具参数怎么办？**
+- 不能让程序直接崩溃；
+- 我们往 `messages` 追加一条 `role="user"` 的纠错提示（告诉它“你刚才没有调用 `bash` 工具，请务必调用一次 `bash`”），然后 `continue` 进入下一轮，让真实模型看到反馈后自己改正。
 
-1. 先往 `messages` 放两条初始消息（`system` 规则和 `user` 任务）；
-2. 进循环：`try:` 调 `model.query(messages)` 拿到回复并追加 → 取出命令交给 `execute_command` → 把返回值包装成 `role="user"` 追加进 `messages`；
-3. 如果 `execute_command` 抛出了 `Submitted`，`except Submitted as e:` 接住它，把 `e.exit_message` 追加进 `messages`；
-4. 检查 `messages[-1].get("role") == "exit"`，成立就 `break` 跳出循环。
-
-新建一个文件 `s01_minimal_loop.py`，把上面的 3 个零件和 `run_agent` 拼在一起，并用底部的两段 `assert`（断言检查：条件成立安静通过，不成立立刻报错）自检。运行 `python s01_minimal_loop.py`：
+新建 `s01_minimal_loop.py`，填入下面代码并运行 `MSWEA_SILENT_STARTUP=1 python s01_minimal_loop.py`：
 
 ```python
+import json
+import os
 import subprocess
+import litellm
+import minisweagent
+
+BASH_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "bash",
+        "description": "Execute a bash command",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "command": {"type": "string", "description": "The bash command to execute"}
+            },
+            "required": ["command"],
+        },
+    },
+}
 
 
 class Submitted(Exception):
@@ -193,20 +255,20 @@ class Submitted(Exception):
         self.exit_message = exit_message
 
 
-class FakeModel:
-    def __init__(self, replies: list[dict]):
-        self.replies = replies
-        self.step = 0
+def execute_tool_call(tool_call_id: str, arguments_json: str) -> dict:
+    try:
+        args = json.loads(arguments_json)
+        command = args["command"]
+    except Exception as e:
+        return {
+            "role": "tool",
+            "tool_call_id": tool_call_id,
+            "content": f"<returncode>1</returncode>\n<output>参数解析失败: {e}</output>",
+        }
 
-    def query(self, messages: list[dict]) -> dict:
-        reply = self.replies[self.step]
-        self.step += 1
-        return reply
-
-
-def execute_command(command: str) -> str:
     result = subprocess.run(command, shell=True, capture_output=True, text=True)
-    lines = result.stdout.splitlines()
+    output = result.stdout + result.stderr
+    lines = output.splitlines()
     if result.returncode == 0 and lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT":
         submission = "\n".join(lines[1:])
         raise Submitted({
@@ -214,149 +276,151 @@ def execute_command(command: str) -> str:
             "content": submission,
             "extra": {"exit_status": "Submitted", "submission": submission},
         })
-    return f"<returncode>{result.returncode}</returncode>\n<output>\n{result.stdout}</output>"
+    return {
+        "role": "tool",
+        "tool_call_id": tool_call_id,
+        "content": f"<returncode>{result.returncode}</returncode>\n<output>\n{output}</output>",
+    }
 
 
-def run_agent(model: FakeModel, task: str) -> list[dict]:
+def prepare_messages(messages: list[dict]) -> list[dict]:
+    # 去掉只给框架自己看的 extra 字段，不发给大模型接口
+    return [{k: v for k, v in m.items() if k != "extra"} for m in messages]
+
+
+def run_agent(model_name: str, task: str, max_steps: int = 8) -> list[dict]:
     messages = [
-        {"role": "system", "content": "You are a helpful coding assistant."},
-        {"role": "user", "content": f"Task: {task}"},
+        {
+            "role": "system",
+            "content": "You are a helpful assistant that interacts with a computer via the bash tool.",
+        },
+        {
+            "role": "user",
+            "content": (
+                f"Task: {task}\n"
+                "Every response MUST call the `bash` tool.\n"
+                "When finished, run `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` followed by your final summary."
+            ),
+        },
     ]
-    while True:
+
+    for step in range(1, max_steps + 1):
         try:
-            assistant_msg = model.query(messages)
+            response = litellm.completion(model=model_name, messages=prepare_messages(messages), tools=[BASH_TOOL])
+            assistant_msg = response.choices[0].message.model_dump()
             messages.append(assistant_msg)
-            observation = execute_command(assistant_msg["extra"]["command"])
-            messages.append({"role": "user", "content": observation})
+
+            tool_calls = assistant_msg.get("tool_calls") or []
+            if not tool_calls:
+                print(f"[第 {step} 步] 模型未调用工具，发回纠偏提示")
+                messages.append({
+                    "role": "user",
+                    "content": "No tool calls found. Every response MUST include at least one `bash` tool call.",
+                })
+                continue
+
+            for tc in tool_calls:
+                print(f"[第 {step} 步] 执行工具参数: {tc['function']['arguments']}")
+                tool_msg = execute_tool_call(tc["id"], tc["function"]["arguments"])
+                messages.append(tool_msg)
         except Submitted as e:
             messages.append(e.exit_message)
+
         if messages[-1].get("role") == "exit":
             break
+    else:
+        messages.append({"role": "exit", "content": "LimitsExceeded", "extra": {"exit_status": "LimitsExceeded"}})
+
     return messages
 
 
-# 自检 1：2 步正常结束
-m1 = FakeModel([
-    {"role": "assistant", "content": "先看当前目录", "extra": {"command": "pwd"}},
-    {"role": "assistant", "content": "交卷完成", "extra": {"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 'All done!'"}},
-])
-msgs1 = run_agent(m1, "看看当前在哪个文件夹")
-assert len(msgs1) == 6
-assert msgs1[-1]["role"] == "exit"
-assert msgs1[-1]["content"] == "All done!"
-
-# 自检 2：第 2 步退出码非 0 不结束，第 3 步恢复交卷
-m2 = FakeModel([
-    {"role": "assistant", "content": "先看当前目录", "extra": {"command": "pwd"}},
-    {"role": "assistant", "content": "尝试交卷但失败", "extra": {"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && false"}},
-    {"role": "assistant", "content": "重新交卷", "extra": {"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 'Recovered!'"}},
-])
-msgs2 = run_agent(m2, "看看当前在哪个文件夹")
-assert len(msgs2) == 8
-assert "<returncode>1</returncode>" in msgs2[5]["content"]
-assert msgs2[-1] == {"role": "exit", "content": "Recovered!", "extra": {"exit_status": "Submitted", "submission": "Recovered!"}}
-
-print("ALL_PASS")
-for i, m in enumerate(msgs1):
-    print(f"[{i}] role={m['role']:9s} | content={m['content']!r}")
+if __name__ == "__main__":
+    model_name = os.getenv("MSWEA_MODEL_NAME")
+    assert model_name, "请先通过 export MSWEA_MODEL_NAME=... 或 mini-extra config setup 配置模型名"
+    trace = run_agent(model_name, "查看当前工作目录路径和 Python 版本，确认后提交一句话总结。")
+    print("\n=== 消息轨迹 ===")
+    for i, m in enumerate(trace):
+        n_calls = len(m.get("tool_calls") or [])
+        print(f"[{i}] role={m['role']:9s} | tool_calls={n_calls} | content={m.get('content')!r}")
 ```
 
 > **这里的新写法说明**：
-> - **`messages.append(...)`**：往列表末尾添加一条新元素。
-> - **`messages[-1].get("role") == "exit"`**：`[-1]` 取列表最后一条消息，`.get("role")` 读取它的角色；当最后一条变成 `"exit"` 时，用 `break` 跳出 `while True`。
-> - **`echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && false`**：`false` 是终端里“永远执行失败”的内置命令（直接返回退出码 `1`）；`A && B` 表示只有 `A` 成功时才执行 `B`。合起来会打印暗号但整条命令以退出码 `1` 失败，于是不会误触发 `Submitted`，而是把 `<returncode>1</returncode>` 写回 `messages` 让第 3 步继续跑。
-> - **`{m['role']:9s}` 与 `{m['content']!r}`**：`:9s` 让 `role` 占满 9 个字符宽度方便对齐；`!r` 用带引号的原始形式打印字符串（这样里面的 `\n` 会显示成 `\n`，不会真换行打乱排版）。
+> - **`{k: v for k, v in m.items() if k != "extra"}`**：Python 的字典推导式，意思是“遍历消息字典里的每对键值 `(k, v)`，只保留键不是 `'extra'` 的那部分组成新字典”。
+> - **`continue` 与 `break`**：`continue` 跳过本轮剩余代码，立刻开始下一轮循环；`break` 直接终止整个循环。
+> - **`for step in range(1, max_steps + 1): ... else:`**：`range(1, 9)` 生成 `1` 到 `8` 共 8 轮，防止真实模型死循环一直烧费用。`for ... else:` 中的 `else` 只有在循环**没有遇到 `break`、自然跑完所有步数**时才会执行（相当于步数超限兜底）。
+> - **`!r` 与 `:9s`**：`!r` 用带引号的原始形式打印文本（里面的 `\n` 会显示为 `\n`，不换行）；`:9s` 让角色名占满 9 个字符宽度方便对齐。
 
-运行后终端打印如下（第 2 轮因为触发了 `Submitted` 异常，直接跳过写 `"user"` 消息的步骤，追加 `[5] role=exit` 后退出循环）：
-
-```text
-ALL_PASS
-[0] role=system    | content='You are a helpful coding assistant.'
-[1] role=user      | content='Task: 看看当前在哪个文件夹'
-[2] role=assistant | content='先看当前目录'
-[3] role=user      | content='<returncode>0</returncode>\n<output>\n/path/to/your/cwd\n</output>'
-[4] role=assistant | content='交卷完成'
-[5] role=exit      | content='All done!'
-```
+跑完后仔细看你的终端输出：
+1. 你会看到真实模型先发起 `tool_calls`（例如跑 `pwd` 和 `python --version`），对应的下一条是 `role=tool`；
+2. 每次运行的步数和命令都可能不同——如果某一轮模型不小心忘了调工具，你会亲眼看到程序打印“发回纠偏提示”，下一轮模型就乖乖补上 `tool_calls` 了；
+3. 如果某次模型同时发出了两条 `tool_calls`（比如同时执行了检查和 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`），你可以观察它是如何一次按顺序走完或被 `Submitted` 打断的。
 
 ---
 
-## 4. 把你写的代码对应到 `mini-swe-agent` 真实源码
+## 5. 对照 `mini-swe-agent` 真实源码
 
-回头看仓库里的真实实现，你会发现它和你刚才亲手拼出来的 `s01_minimal_loop.py` 结构完全一致，只是把每个零件拆进了单独的文件：
+现在回看仓库源码，你刚刚亲手写出的 `s01_minimal_loop.py` 几乎就是 `mini-swe-agent` v2 核心代码的精简版：
 
 | 你刚才写的零件 | `mini-swe-agent` 真实对应物 | 所在文件 |
 | :--- | :--- | :--- |
-| `FakeModel` | `DeterministicModel`（离线测试） / `LitellmModel`（连真模型） | `src/minisweagent/models/test_models.py` |
-| `execute_command` | `LocalEnvironment.execute()` 与 `_check_finished()` | `src/minisweagent/environments/local.py` |
-| `Submitted` | `InterruptAgentFlow` 异常家族（还有 `LimitsExceeded`、`TimeExceeded` 等） | `src/minisweagent/exceptions.py` |
-| `run_agent` | `DefaultAgent.run()` / `step()` / `query()` / `execute_actions()` | `src/minisweagent/agents/default.py` |
+| `BASH_TOOL`、`prepare_messages`、`litellm.completion`、空 `tool_calls` 纠偏 | `LitellmModel` 与 `parse_toolcall_actions` / `format_toolcall_observation_messages` | `src/minisweagent/models/litellm_model.py`<br>`src/minisweagent/models/utils/actions_toolcall.py` |
+| `execute_tool_call` 中的终端执行与暗号检查 | `LocalEnvironment.execute()` 与 `_check_finished()` | `src/minisweagent/environments/local.py` |
+| `Submitted` 异常与“未调工具”纠偏提示 | `InterruptAgentFlow` 异常家族（`Submitted`、`FormatError`、`LimitsExceeded`、`TimeExceeded`） | `src/minisweagent/exceptions.py` |
+| `run_agent` 主循环 | `DefaultAgent.run()` / `step()` / `query()` / `execute_actions()` | `src/minisweagent/agents/default.py` |
 
-官方 `docs/advanced/control_flow.md` 里画出的核心控制流，去掉次要分支后正是你刚写的那个循环：
+官方 `docs/advanced/control_flow.md` 里的控制流结构，加上错误处理后就是：
 
 ```python
 while True:
     try:
-        message = self.query()          # 1. 问模型，写入 assistant 消息
-        self.execute_actions(message)   # 2. 执行命令，写入结果（满足提交条件时抛 Submitted）
-    except InterruptAgentFlow as e:     # 统一接住 Submitted / LimitsExceeded 等流程异常
-        self.add_messages(*e.messages)  # * 把异常里带着的消息列表拆开逐条传入
+        self.step()                     # 1. query() 问模型 + execute_actions() 执行命令
+    except FormatError as e:            # 模型没按格式调工具：记账并把纠偏消息加进 messages 继续下一轮
+        ...
+        self.add_messages(*e.messages)
+    except InterruptAgentFlow as e:     # 统一接住 Submitted / LimitsExceeded 等停机异常
+        self.add_messages(*e.messages)  # * 把异常里的消息列表拆开逐条传入
     if self.messages[-1].get("role") == "exit":
         break
 ```
 
-现在再运行一次 `mini-swe-agent` 自带的 `DefaultAgent + DeterministicModel + LocalEnvironment`，就能一眼看懂每条输出是怎么来的（若使用 `uv` 或虚拟环境，把 `python` 换成 `uv run python` 或你的解释器路径）：
+你也可以直接用框架自带的 `DefaultAgent + LitellmModel + LocalEnvironment` 跑同一个任务来印证（提示词模板直接复用 `src/minisweagent/config/mini.yaml`）：
 
 ```bash
-MSWEA_SILENT_STARTUP=1 python - <<'PY'
+MSWEA_SILENT_STARTUP=1 MSWEA_COST_TRACKING=ignore_errors python - <<'PY'
+import os
+import yaml
+from minisweagent import package_dir
 from minisweagent.agents.default import DefaultAgent
 from minisweagent.environments.local import LocalEnvironment
-from minisweagent.models.test_models import DeterministicModel, make_output
+from minisweagent.models.litellm_model import LitellmModel
 
-model = DeterministicModel(outputs=[
-    make_output("先看当前目录", [{"command": "pwd"}], cost=0.01),
-    make_output("交卷完成", [{"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 'All done!'"}], cost=0.01),
-])
+model_name = os.getenv("MSWEA_MODEL_NAME")
+assert model_name, "请先通过 export MSWEA_MODEL_NAME=... 或 mini-extra config setup 配置模型名"
 
+config = yaml.safe_load((package_dir / "config" / "mini.yaml").read_text())
 agent = DefaultAgent(
-    model,
+    LitellmModel(model_name=model_name),
     LocalEnvironment(),
-    system_template="You are a helpful coding assistant.",
-    instance_template="Task: {{task}}",
+    **config["agent"],
 )
 
-result = agent.run("看看当前在哪个文件夹")
+result = agent.run("查看当前工作目录路径和 Python 版本，确认后提交一句话总结。")
 print("最终结果:", result)
 for i, m in enumerate(agent.messages):
-    print(f"[{i}] role={m['role']:9s} | content={m['content']!r} | extra={m.get('extra', {})}")
+    print(f"[{i}] role={m['role']:9s} | tool_calls={len(m.get('tool_calls') or [])} | content={m.get('content')!r}")
 PY
 ```
 
 > **这里的新写法说明**：
-> - **`MSWEA_SILENT_STARTUP=1`**：写在命令最前面，表示“仅对这一次运行临时设置环境变量”。对照 `src/minisweagent/__init__.py` 和 `src/minisweagent/models/__init__.py`，未设置它时导入 `mini-swe-agent` 会打印版本号、v2 迁移链接、全局配置文件路径，以及（设置限额时的）全局花费/调用上限提示；设为 `1` 可屏蔽这些启动横幅，让输出更干净。
-> - **`make_output(正文, 命令列表, cost=花费)`**：测试模块提供的辅助函数，用来快速构造一条模拟的模型输出。
-> - **`system_template` 与 `instance_template`**：两段字符串模板。`{{task}}` 是 Jinja 模板占位符，会在调用 `agent.run("...")` 时被替换成传入的任务文本。
+> - **`MSWEA_COST_TRACKING=ignore_errors`**：`LitellmModel` 默认会按内置价格表计算每次调用花费；如果你使用的是自定义中转模型或本地未收录模型，内置价格表查不到单价时会报错。加上这个环境变量可以先跳过计费报错（第 2 课会详细讲 `cost_tracking`）。
+> - **`**config["agent"]`**：Python 的字典解包语法，把 `mini.yaml` 里 `agent` 下面的 `system_template`、`instance_template` 等键值直接作为参数传给 `DefaultAgent`。
 
-输出如下（真实工作目录用 `/path/to/your/cwd` 表示，`cwd` 即 current working directory，当前工作目录）：
-
-```text
-最终结果: {'exit_status': 'Submitted', 'submission': 'All done!\n'}
-[0] role=system    | content='You are a helpful coding assistant.' | extra={}
-[1] role=user      | content='Task: 看看当前在哪个文件夹' | extra={}
-[2] role=assistant | content='先看当前目录' | extra={'actions': [{'command': 'pwd'}], 'cost': 0.01, 'timestamp': ...}
-[3] role=user      | content='<returncode>0</returncode>\n<output>\n/path/to/your/cwd\n</output>' | extra={'raw_output': '/path/to/your/cwd\n', 'returncode': 0, 'timestamp': ..., 'exception_info': ''}
-[4] role=assistant | content='交卷完成' | extra={'actions': [{'command': "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 'All done!'"}], 'cost': 0.01, 'timestamp': ...}
-[5] role=exit      | content='All done!\n' | extra={'exit_status': 'Submitted', 'submission': 'All done!\n'}
-```
-
-和你的 `s01_minimal_loop.py` 相比，真实框架只多了两处细微差别：
-1. `[3]` 的 `extra` 里多记了 `raw_output`（命令原始输出）、`timestamp`（时间戳）和 `exception_info`（异常信息，正常时为空字符串 `''`）。
-2. 这里用的 `DeterministicModel` 是纯文本模式，所以观察结果用 `role="user"` 写回；真实大模型默认开启原生 `tool_calls`（结构化工具调用接口），那时返回结果的角色会是 `"tool"`，第 2 课会展开。
+> **补充说明（不要混淆测试替身和真实协议）**：仓库 `src/minisweagent/models/test_models.py` 里还有一个纯文本 `DeterministicModel`，它只是为了让 `pytest` 单元测试在不联网时跑通而写死回复的替身（并且会把输出伪装成 `role="user"` 而不是 `role="tool"`）。实际使用 `mini-swe-agent` 时，默认走的是本课学到的 `LitellmModel` + 原生 `tool_calls` + `role="tool"`。
 
 ---
 
-## 5. 小练习
+## 6. 动手观察与小练习
 
-1. 在你写的 `s01_minimal_loop.py` 里，如果 `messages` 最后一条是 `role="user"`，循环下一轮会做什么？最后一条变成什么 `role` 时才会 `break`？
-2. `extra` 里保存了 `actions`、`cost`、`returncode` 等字段，请求真实大模型时会原样发过去吗？
-3. 在 `s01_minimal_loop.py` 的 `run_agent` 里，如果只想让模型最多跑 2 步就强制停止（模拟 `DefaultAgent` 的 `step_limit`），应该在循环里哪个位置加计数判断？
+1. 在你运行 `s01_minimal_loop.py` 得到的 `trace` 里，核对 `[2] role='assistant'` 里的 `tool_calls[0]['id']` 和 `[3] role='tool'` 里的 `tool_call_id` 是否一致；如果故意把 `execute_tool_call` 返回的 `tool_call_id` 改成 `"wrong_id"` 再跑，真实模型接口会返回什么报错？
+2. 试着在 `s01_minimal_loop.py` 里给真实模型一个**会故意失败一次**的任务（例如“读取当前目录下 `not_exist_123.txt`，若不存在则打印一句说明并交卷”），观察 `<returncode>1</returncode>` 是如何通过 `role="tool"` 传回模型并让它改换做法的。
+3. 对比你的 `s01_minimal_loop.py` 和 `src/minisweagent/agents/default.py`：为什么 `DefaultAgent` 要把 `FormatError` 和 `Submitted` 都设计成异常，而不是用一堆 `if / else` 状态变量来传递？
