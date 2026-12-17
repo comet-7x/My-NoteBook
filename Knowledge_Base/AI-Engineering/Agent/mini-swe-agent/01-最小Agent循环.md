@@ -437,6 +437,13 @@ if __name__ == "__main__":
 2. 每次运行的步数和命令都可能不同——如果某一轮模型不小心忘了调工具，你会亲眼看到程序打印“发回纠偏提示”，下一轮模型就乖乖补上 `tool_calls` 了；
 3. 如果某次模型同时发出了两条 `tool_calls`（比如同时执行了检查和 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`），你可以观察它是如何一次按顺序走完或被 `Submitted` 打断的。
 
+> **延伸笔记：复合命令里的交卷暗号、提示词约束与后续分支**
+> 1. **暗号靠“提示词 + 环境检测”配合，不靠模型特殊参数**：正式版 `mini-swe-agent` 没有单独定义 `submit` 工具，而是把 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` 的规则写进开场 `role="user"` 任务消息（`src/minisweagent/config/mini.yaml` 的 `instance_template`）和格式纠偏模板（`format_error_template`）里，再由环境层 `_check_finished()` 捕获。
+> 2. **如果一条 `bash` 命令先执行别的命令、第二条才写 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` 会怎样？**
+>    只要第一条命令有输出，`lines[0].strip()` 就是第一条命令的结果，**不会触发 `Submitted`**（只有第一条无输出且成功时才仍可能命中）。此时 `execute_tool_call` 会正常返回 `role="tool"` 并把含暗号的输出喂回模型，循环继续；接下来模型通常会自己看懂并**单独重发一次**结束命令，或者误以为已结束而直接回纯文本总结，从而触发“未调工具”纠偏（正式版 `DefaultAgent` 连续出错默认上限 `max_consecutive_format_errors=3` 次后会以 `RepeatedFormatError` 退出）。
+> 3. **为什么有的配置写“别合并命令”，有的却写 `&&`？**
+>    正因为环境只检查输出首行（正式版 `src/minisweagent/environments/local.py` 的 `_check_finished()` 还会先用 `.lstrip()` 去掉开头空行，比这里极简版更容错），常规交互配置要求“不要和其他命令合并”；而像 `src/minisweagent/config/benchmarks/swebench.yaml` 需要交卷时顺便打印补丁，就必须把 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` 放在**第一条**（`echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && cat patch.txt`），让暗号稳稳落在 `lines[0]`、后面的内容自动进入 `submission`。
+
 ---
 
 ## 5. 对照 `mini-swe-agent` 真实源码
@@ -513,6 +520,12 @@ PY
 ```
 
 > **补充说明（不要混淆测试替身和真实协议）**：仓库 `src/minisweagent/models/test_models.py` 里还有一个纯文本 `DeterministicModel`，它只是为了让 `pytest` 单元测试在不联网时跑通而写死回复的替身（并且会把输出伪装成 `role="user"` 而不是 `role="tool"`）。实际使用 `mini-swe-agent` 时，默认走的是本课学到的 `LitellmModel` + 原生 `tool_calls` + `role="tool"`。
+
+> **延伸笔记：不改原函数内部，如何把日志定向打到指定位置（Logging 与 Hook）**
+> 工程里一般**不**靠运行时暴力劫持函数内部的某几行语句来插日志（非常脆弱），而是通过三类正式边界来观测：
+> 1. **标准 `logging`（Python 内置日志模块）**：`mini-swe-agent` 在 `src/minisweagent/utils/log.py` 定义了统一的根日志器 `"minisweagent"`，默认通过 `RichHandler` 打印到终端，调用 `add_file_handler(path)` 即可把日志定向写入指定文件；`DefaultAgent.add_messages()` 内部已自带 `self.logger.debug(messages)`，把日志级别调到 `DEBUG` 就能记录完整轨迹。
+> 2. **继承重写预留的 Hook（钩子，指专门留给外部插逻辑的方法边界）**：`DefaultAgent.query()` 的说明直接写着 `"Override to add hooks."`。框架里的 `InteractiveAgent`（见 `src/minisweagent/agents/interactive.py`）就是继承 `DefaultAgent` 并重写 `add_messages()` 与 `query()`，在方法前后插入终端打印逻辑，而无需改动父类代码。
+> 3. **SDK 回调与通用无侵入插桩**：`litellm` 提供 `litellm.callbacks` 可将每次请求与响应自动发往 Langfuse 等可观测平台；主流通用 Agent 框架（如 LangChain、OpenAI Agents SDK、Claude Agent SDK）也都在 LLM 调用和工具执行前后内置了生命周期回调（Callbacks / Lifecycle Hooks），或结合 OpenTelemetry 做统一追踪。
 
 ---
 
