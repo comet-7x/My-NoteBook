@@ -203,7 +203,11 @@ PY
 > - **`result.returncode`**：命令退出码（终端约定：`0` 表示执行成功，非 `0` 表示失败）。
 > - **`tool_call_id`**：大模型接口硬性要求——如果 `assistant` 消息发起了 `tool_calls`，下一轮请求里每一条调用都必须配一条同 `tool_call_id` 的 `role="tool"` 消息，否则接口会直接报错拒收。
 
-运行后会打印一条包含当前目录和 `returncode=0` 的 `role="tool"` 字典。
+运行后会打印一条包含当前目录和 `returncode=0` 的 `role="tool"` 字典（当前工作目录已用 `/path/to/your/cwd` 占位）：
+
+```text
+{'role': 'tool', 'tool_call_id': 'call_demo_1', 'content': '<returncode>0</returncode>\n<output>\n/path/to/your/cwd\n</output>'}
+```
 
 > **延伸笔记：从零件 2 看协议边界与记忆层（Memory）**
 > 1. **`tool_call_id` 是哪里来的？做记忆（Memory）时能改吗？**
@@ -263,6 +267,12 @@ PY
 > - **`echo`**：终端命令，把后面的文字原样打印出来；`\n` 表示换行。
 > - **`class Submitted(Exception):`**：定义一个继承自 Python 内置 `Exception`（异常基类）的新类，这样函数里才能用 `raise` 抛出、外面才能用 `try / except` 接住。
 > - **`splitlines()`、`.strip()`、`"\n".join(lines[1:])`**：`splitlines()` 按换行把输出拆成列表；`strip()` 去掉首尾空白；`lines[1:]` 取第 1 行之后的剩余行，再用 `"\n".join(...)` 拼回字符串。
+
+运行后会打印如下输出，确认暗号被识别并转换成了 `role="exit"` 消息：
+
+```text
+捕获到结束信号: {'role': 'exit', 'content': 'Done!', 'extra': {'exit_status': 'Submitted', 'submission': 'Done!'}}
+```
 
 ---
 
@@ -407,6 +417,21 @@ if __name__ == "__main__":
 > - **`for step in range(1, max_steps + 1): ... else:`**：`range(1, 9)` 生成 `1` 到 `8` 共 8 轮，防止真实模型死循环一直烧费用。`for ... else:` 中的 `else` 只有在循环**没有遇到 `break`、自然跑完所有步数**时才会执行（相当于步数超限兜底）。
 > - **`!r` 与 `:9s`**：`!r` 用带引号的原始形式打印文本（里面的 `\n` 会显示为 `\n`，不换行）；`:9s` 让角色名占满 9 个字符宽度方便对齐。
 
+运行后的典型参考输出如下（真实模型每次拆分的步数、命令写法和本机目录都会有所不同，其中 `assistant` 的 `content` 也可能是 `None`）：
+
+```text
+[第 1 步] 执行工具参数: {"command": "pwd && python --version"}
+[第 2 步] 执行工具参数: {"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 当前目录为 /path/to/your/cwd，Python 版本为 3.12.x。"}
+
+=== 消息轨迹 ===
+[0] role=system    | tool_calls=0 | content='You are a helpful assistant that interacts with a computer via the bash tool.'
+[1] role=user      | tool_calls=0 | content='Task: 查看当前工作目录路径和 Python 版本，确认后提交一句话总结。\n...'
+[2] role=assistant | tool_calls=1 | content='...'
+[3] role=tool      | tool_calls=0 | content='<returncode>0</returncode>\n<output>\n/path/to/your/cwd\nPython 3.12.x\n</output>'
+[4] role=assistant | tool_calls=1 | content='...'
+[5] role=exit      | tool_calls=0 | content='当前目录为 /path/to/your/cwd，Python 版本为 3.12.x。'
+```
+
 跑完后仔细看你的终端输出：
 1. 你会看到真实模型先发起 `tool_calls`（例如跑 `pwd` 和 `python --version`），对应的下一条是 `role=tool`；
 2. 每次运行的步数和命令都可能不同——如果某一轮模型不小心忘了调工具，你会亲眼看到程序打印“发回纠偏提示”，下一轮模型就乖乖补上 `tool_calls` 了；
@@ -474,6 +499,18 @@ PY
 > - **`LitellmModel(model_name=model_name, model_kwargs=model_kwargs)`**：在正式的 `mini-swe-agent` 配置里（见 `docs/models/local_models.md`），框架不会自己去猜本地端口，而是统一通过 `model_kwargs` 把 `api_base`、`custom_llm_provider` 等参数透传给 `litellm.completion`；用 `mini` 命令行时，也可以把 `model.model_kwargs.api_base` 和 `model.cost_tracking: "ignore_errors"` 直接写进 YAML 配置文件里。
 > - **`MSWEA_COST_TRACKING=ignore_errors`**：如第 2 节说明，对本地或自定义模型跳过内置价格表查询报错（第 2 课会详细讲 `cost_tracking` 与自定义价格表 `LITELLM_MODEL_REGISTRY_PATH`）。
 > - **`**config["agent"]`**：Python 的字典解包语法，把 `mini.yaml` 里 `agent` 下面的 `system_template`、`instance_template` 等键值直接作为参数传给 `DefaultAgent`。
+
+运行后的典型参考输出如下（注意 `mini.yaml` 里把工具返回模板配成了 JSON，而不是前面手写原型里的 XML；不同模型的步数与总结内容会有所不同）：
+
+```text
+最终结果: {'exit_status': 'Submitted', 'submission': '当前工作目录为 /path/to/your/cwd，Python 版本为 3.12.x。\n'}
+[0] role=system    | tool_calls=0 | content='You are a helpful assistant that can interact with a computer.\n'
+[1] role=user      | tool_calls=0 | content='Please solve this issue: 查看当前工作目录路径和 Python 版本，确认后提交一句话总结。\n...'
+[2] role=assistant | tool_calls=1 | content='...'
+[3] role=tool      | tool_calls=0 | content='{\n  "returncode": 0,\n  "output": "/path/to/your/cwd\\nPython 3.12.x\\n"\n}'
+[4] role=assistant | tool_calls=1 | content='...'
+[5] role=exit      | tool_calls=0 | content='当前工作目录为 /path/to/your/cwd，Python 版本为 3.12.x。\n'
+```
 
 > **补充说明（不要混淆测试替身和真实协议）**：仓库 `src/minisweagent/models/test_models.py` 里还有一个纯文本 `DeterministicModel`，它只是为了让 `pytest` 单元测试在不联网时跑通而写死回复的替身（并且会把输出伪装成 `role="user"` 而不是 `role="tool"`）。实际使用 `mini-swe-agent` 时，默认走的是本课学到的 `LitellmModel` + 原生 `tool_calls` + `role="tool"`。
 
