@@ -159,6 +159,38 @@ PY
 - **`reasoning_content` 与 `reasoning`**：带思考能力的模型可能会把推理过程放在这里。`reasoning_content` 是 `litellm` 统一后的字段名；部分推理后端（如 vLLM）还会额外透传一个兼容字段 `reasoning`，内容通常与 `reasoning_content` 一致。
 - **`refusal`**：模型因安全策略等原因拒绝响应时的说明文本；正常返回时为 `None`（或省略不返回），`mini-swe-agent` 主循环里不会用到它。
 
+#### 动手填空：补全零件 1 核心代码
+
+先不看上面代码，试着补全下面 3 个空位（`___`），巩固“带工具说明书发请求并取出消息字典”的写法：
+
+```python
+# 假定已按上面定义好 model_name、model_kwargs、BASH_TOOL、messages
+response = litellm.completion(
+    model=model_name,
+    messages=messages,
+    tools=___,       # 1. 把 bash 工具说明书传给模型
+    **model_kwargs,
+)
+msg = ___            # 2. 取出第 1 条回复并转成普通 Python 字典
+print("模型工具调用:", ___)  # 3. 安全读取其中的 tool_calls 字段
+```
+
+<details>
+<summary>参考答案（点击展开）</summary>
+
+```python
+response = litellm.completion(
+    model=model_name,
+    messages=messages,
+    tools=[BASH_TOOL],
+    **model_kwargs,
+)
+msg = response.choices[0].message.model_dump()
+print("模型工具调用:", msg.get("tool_calls"))
+```
+
+</details>
+
 ---
 
 ### 零件 2：解析 `tool_calls` 并执行命令，组装 `role="tool"` 消息
@@ -208,6 +240,47 @@ PY
 ```text
 {'role': 'tool', 'tool_call_id': 'call_demo_1', 'content': '<returncode>0</returncode>\n<output>\n/path/to/your/cwd\n</output>'}
 ```
+
+#### 动手填空：补全零件 2 核心代码
+
+试着补全下面 4 个空位，把模型传来的 JSON 参数变成一条标准的 `role="tool"` 消息：
+
+```python
+import json
+import subprocess
+
+def execute_tool_call(tool_call_id: str, arguments_json: str) -> dict:
+    args = ___           # 1. 把 JSON 字符串解析成字典
+    command = args["command"]
+    result = subprocess.run(command, shell=True, ___)  # 2. 捕获输出并返回字符串
+    output = result.stdout + result.stderr
+    return {
+        "role": ___,     # 3. 填工具结果对应的角色名
+        ___: tool_call_id,  # 4. 填与模型请求对应的 ID 键名
+        "content": f"<returncode>{result.returncode}</returncode>\n<output>\n{output}</output>",
+    }
+```
+
+<details>
+<summary>参考答案（点击展开）</summary>
+
+```python
+import json
+import subprocess
+
+def execute_tool_call(tool_call_id: str, arguments_json: str) -> dict:
+    args = json.loads(arguments_json)
+    command = args["command"]
+    result = subprocess.run(command, shell=True, capture_output=True, text=True)
+    output = result.stdout + result.stderr
+    return {
+        "role": "tool",
+        "tool_call_id": tool_call_id,
+        "content": f"<returncode>{result.returncode}</returncode>\n<output>\n{output}</output>",
+    }
+```
+
+</details>
 
 > **延伸笔记：从零件 2 看协议边界与记忆层（Memory）**
 > 1. **`tool_call_id` 是哪里来的？做记忆（Memory）时能改吗？**
@@ -273,6 +346,42 @@ PY
 ```text
 捕获到结束信号: {'role': 'exit', 'content': 'Done!', 'extra': {'exit_status': 'Submitted', 'submission': 'Done!'}}
 ```
+
+#### 动手填空：补全零件 3 核心代码
+
+试着补全下面 3 个空位，写出交卷暗号检测与 `Submitted` 异常抛出的核心逻辑：
+
+```python
+class Submitted(Exception):
+    def __init__(self, exit_message: dict):
+        self.exit_message = exit_message
+
+# 紧接在 result = subprocess.run(...)、output = result.stdout + result.stderr 之后：
+lines = output.splitlines()
+if ___:  # 1. 同时判断：退出码为 0、有输出行、第一行去空白后等于暗号
+    submission = ___  # 2. 把第 2 行起的内容用换行符拼回字符串
+    ___               # 3. 抛出 Submitted 异常，携带 role="exit" 的字典
+```
+
+<details>
+<summary>参考答案（点击展开）</summary>
+
+```python
+class Submitted(Exception):
+    def __init__(self, exit_message: dict):
+        self.exit_message = exit_message
+
+lines = output.splitlines()
+if result.returncode == 0 and lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT":
+    submission = "\n".join(lines[1:])
+    raise Submitted({
+        "role": "exit",
+        "content": submission,
+        "extra": {"exit_status": "Submitted", "submission": submission},
+    })
+```
+
+</details>
 
 ---
 
@@ -437,6 +546,75 @@ if __name__ == "__main__":
 2. 每次运行的步数和命令都可能不同——如果某一轮模型不小心忘了调工具，你会亲眼看到程序打印“发回纠偏提示”，下一轮模型就乖乖补上 `tool_calls` 了；
 3. 如果某次模型同时发出了两条 `tool_calls`（比如同时执行了检查和 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`），你可以观察它是如何一次按顺序走完或被 `Submitted` 打断的。
 
+#### 动手填空：补全第 4 节主循环核心代码
+
+试着补全下面 4 个空位，把“发请求、没调工具纠偏、执行工具、捕获退出信号”串成一个完整循环：
+
+```python
+for step in range(1, max_steps + 1):
+    try:
+        response = litellm.completion(
+            model=model_name,
+            messages=___,  # 1. 过滤掉 extra 字段再发给模型
+            tools=[BASH_TOOL],
+            **(model_kwargs or {}),
+        )
+        assistant_msg = response.choices[0].message.model_dump()
+        messages.append(assistant_msg)
+
+        tool_calls = assistant_msg.get("tool_calls") or []
+        if not tool_calls:
+            messages.append({
+                "role": "user",
+                "content": "No tool calls found. Every response MUST include at least one `bash` tool call.",
+            })
+            ___  # 2. 跳过本轮后续代码，直接进入下一轮纠偏
+
+        for tc in tool_calls:
+            tool_msg = ___  # 3. 传入工具调用 ID 和参数字符串执行命令
+            messages.append(tool_msg)
+    except Submitted as e:
+        messages.append(e.exit_message)
+
+    if ___:  # 4. 判断最后一条消息是否为结束信号，是则跳出循环
+        break
+```
+
+<details>
+<summary>参考答案（点击展开）</summary>
+
+```python
+for step in range(1, max_steps + 1):
+    try:
+        response = litellm.completion(
+            model=model_name,
+            messages=prepare_messages(messages),
+            tools=[BASH_TOOL],
+            **(model_kwargs or {}),
+        )
+        assistant_msg = response.choices[0].message.model_dump()
+        messages.append(assistant_msg)
+
+        tool_calls = assistant_msg.get("tool_calls") or []
+        if not tool_calls:
+            messages.append({
+                "role": "user",
+                "content": "No tool calls found. Every response MUST include at least one `bash` tool call.",
+            })
+            continue
+
+        for tc in tool_calls:
+            tool_msg = execute_tool_call(tc["id"], tc["function"]["arguments"])
+            messages.append(tool_msg)
+    except Submitted as e:
+        messages.append(e.exit_message)
+
+    if messages[-1].get("role") == "exit":
+        break
+```
+
+</details>
+
 > **延伸笔记：复合命令里的交卷暗号、提示词约束与后续分支**
 > 1. **暗号靠“提示词 + 环境检测”配合，不靠模型特殊参数**：正式版 `mini-swe-agent` 没有单独定义 `submit` 工具，而是把 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` 的规则写进开场 `role="user"` 任务消息（`src/minisweagent/config/mini.yaml` 的 `instance_template`）和格式纠偏模板（`format_error_template`）里，再由环境层 `_check_finished()` 捕获。
 > 2. **如果一条 `bash` 命令先执行别的命令、第二条才写 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` 会怎样？**
@@ -519,6 +697,35 @@ PY
 [5] role=exit      | tool_calls=0 | content='当前工作目录为 /path/to/your/cwd，Python 版本为 3.12.x。\n'
 ```
 
+#### 动手填空：用框架组件组装 `DefaultAgent`
+
+试着补全下面 4 个空位，把模型、本地环境与配置文件里的模板组装起来运行：
+
+```python
+config = yaml.safe_load((package_dir / "config" / "mini.yaml").read_text())
+agent = DefaultAgent(
+    ___(model_name=model_name, model_kwargs=model_kwargs),  # 1. 传入真实模型封装类
+    ___(),                                                   # 2. 传入本机命令执行环境类
+    ___,                                                     # 3. 解包传入 mini.yaml 里的 agent 配置
+)
+result = agent.___("查看当前工作目录路径和 Python 版本，确认后提交一句话总结。")  # 4. 启动主循环
+```
+
+<details>
+<summary>参考答案（点击展开）</summary>
+
+```python
+config = yaml.safe_load((package_dir / "config" / "mini.yaml").read_text())
+agent = DefaultAgent(
+    LitellmModel(model_name=model_name, model_kwargs=model_kwargs),
+    LocalEnvironment(),
+    **config["agent"],
+)
+result = agent.run("查看当前工作目录路径和 Python 版本，确认后提交一句话总结。")
+```
+
+</details>
+
 > **补充说明（不要混淆测试替身和真实协议）**：仓库 `src/minisweagent/models/test_models.py` 里还有一个纯文本 `DeterministicModel`，它只是为了让 `pytest` 单元测试在不联网时跑通而写死回复的替身（并且会把输出伪装成 `role="user"` 而不是 `role="tool"`）。实际使用 `mini-swe-agent` 时，默认走的是本课学到的 `LitellmModel` + 原生 `tool_calls` + `role="tool"`。
 
 > **延伸笔记：不改原函数内部，如何把日志定向打到指定位置（Logging 与 Hook）**
@@ -531,8 +738,45 @@ PY
 
 ## 6. 动手观察与小练习
 
-1. 在你运行 `s01_minimal_loop.py` 得到的 `trace` 里，核对 `[2] role='assistant'` 里的 `tool_calls[0]['id']` 和 `[3] role='tool'` 里的 `tool_call_id` 是否一致；如果故意把 `execute_tool_call` 正常返回分支里的 `"tool_call_id"` 改成 `"wrong_id"` 再跑（可以把循环末尾打印也加上 `m.get('tool_call_id')` 确认已改生效），观察接口会有什么反应？
-   - **提示（云端 vs 本地差异）**：OpenAI、Anthropic、DeepSeek 等商业云端 API 会严格校验配对并直接返回 HTTP 400（`BadRequestError`）；但很多本地推理服务（如 vLLM）只是套用模型的 Jinja2 对话模板拼文本，模板往往只取 `content` 而忽略 `tool_call_id`，因此本地模型可能**不会报错、照常继续跑**——这正能帮你看清云端严格协议校验与本地模板渲染的区别。
-2. 试着在 `s01_minimal_loop.py` 里给真实模型一个**直接命令一定会失败一次**的任务（例如：`"运行 cat not_exist_123.txt 读取文件；如果报错失败，再用 ls 查看当前目录有什么文件，最后交卷总结。"`），观察 `<returncode>1</returncode>` 是如何通过 `role="tool"` 传回模型并让它改换做法的。
-   - **提示**：不要写成“若不存在则……”这种带防御暗示的问法，否则聪明一点的模型会直接写 `if [ -f not_exist_123.txt ]; then ... else echo ...; fi`，走 `else` 分支返回 `<returncode>0</returncode>`，绕过失败实验；另外如果模型交卷时只跑了 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` 而没在下一行打印总结，`role="exit"` 的 `content` 会是空字符串 `''`。
-3. 对比你的 `s01_minimal_loop.py` 和 `src/minisweagent/agents/default.py`（以及 `src/minisweagent/exceptions.py`、`docs/advanced/control_flow.md`）：为什么 `DefaultAgent` 要把 `FormatError` 和 `Submitted` 都设计成继承 `InterruptAgentFlow` 的异常，而不是用一堆 `if / else` 状态变量层层往外传递？
+### 练习 1：破坏 `tool_call_id` 配对会怎样？
+
+- **问题**：在你运行 `s01_minimal_loop.py` 得到的 `trace` 里，核对 `[2] role='assistant'` 里的 `tool_calls[0]['id']` 和 `[3] role='tool'` 里的 `tool_call_id` 是否一致；如果故意把 `execute_tool_call` 正常返回分支里的 `"tool_call_id"` 改成 `"wrong_id"` 再跑（可以把循环末尾打印也加上 `m.get('tool_call_id')` 确认已改生效），接口会有什么反应？
+- **提示**：先注意你用的是**商业云端 API**还是**本地推理服务**（如 vLLM）：云端服务通常在网关入口做协议校验；本地服务往往直接把 `messages` 交给模型的 Jinja2 对话模板拼文本，很多开源模板只会渲染 `content`。
+
+<details>
+<summary>参考答案（点击展开）</summary>
+
+1. 正常情况下，`[2] role='assistant'` 里每条 `tool_calls[i]['id']` 与紧随其后的 `role='tool'` 消息里的 `tool_call_id` 必须完全一致。
+2. 改成 `"wrong_id"` 后会出现两种不同现象：
+   - **OpenAI、Anthropic、DeepSeek 等商业云端 API**：服务端严格校验配对，会直接返回 HTTP 400（`litellm.exceptions.BadRequestError`），拒绝继续推理。
+   - **本地 vLLM 等推理引擎**：如果模型自带的 Jinja2 对话模板只读取 `role="tool"` 的 `content` 而忽略 `tool_call_id`，请求**不会报错**，模型仍会照常读取返回结果并继续下一步（如果模型之后忘记用 `bash` 交卷、直接输出纯文本总结，则会触发我们代码里的 `"No tool calls found..."` 纠偏提示）。
+
+</details>
+
+### 练习 2：故意让命令失败一次，观察模型如何自救
+
+- **问题**：试着在 `s01_minimal_loop.py` 里给真实模型一个**一定会失败一次**的任务（例如：`"运行 cat not_exist_123.txt 读取文件；如果报错失败，再用 ls 查看当前目录有什么文件，最后交卷总结。"`），观察 `<returncode>1</returncode>` 是如何通过 `role="tool"` 传回模型并让它改换做法的。
+- **提示**：不要在任务里写成“若不存在则……”这种带防御暗示的问法，否则模型会直接写出 `if [ -f not_exist_123.txt ]; then ... else echo ...; fi`，走 `else` 分支返回 `<returncode>0</returncode>` 绕过失败实验；另外交卷时如果模型只执行了 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` 而没在下一行打印总结，`exit` 消息的 `content` 会是空字符串 `''`。
+
+<details>
+<summary>参考答案（点击展开）</summary>
+
+1. 第 1 步模型直接执行 `cat not_exist_123.txt`，终端返回非零退出码，`execute_tool_call` 将 `<returncode>1</returncode>` 和 `No such file or directory` 报错拼成 `role="tool"` 消息喂回模型。
+2. 第 2 步模型看到 `<returncode>1</returncode>`，知道读取失败，转而调用 `ls` 查看当前目录中的真实文件列表，拿到 `<returncode>0</returncode>` 的结果。
+3. 最后一步模型执行 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`（通常附带第二行总结），触发 `Submitted` 异常并把 `role="exit"` 追加进轨迹后退出。
+
+</details>
+
+### 练习 3：为什么用异常做控制流，而不是用 `if / else` 状态变量？
+
+- **问题**：对比你的 `s01_minimal_loop.py` 和 `src/minisweagent/agents/default.py`（以及 `src/minisweagent/exceptions.py`、`docs/advanced/control_flow.md`）：为什么 `DefaultAgent` 要把 `FormatError` 和 `Submitted` 都设计成继承 `InterruptAgentFlow` 的异常，而不是用一堆 `if / else` 状态变量层层往外传递？
+- **提示**：顺着 `DefaultAgent.run()` → `step()` → `query()` / `execute_actions()` → `LitellmModel` / `LocalEnvironment` 的调用链想一想：三层函数原本各自的返回值是什么？如果将来要继承 `DefaultAgent` 写子类扩展，哪种方式改动最小？
+
+<details>
+<summary>参考答案（点击展开）</summary>
+
+1. **跨三层调用栈直接穿透，不用层层传标志位**：限额检查在 **Agent 层**（`LimitsExceeded` / `TimeExceeded`），格式解析在 **Model 层**（`FormatError`），交卷暗号检测在 **Environment 层**（`Submitted`）。如果不用异常，Model 层和 Environment 层的返回值都得额外包一层 `is_finished`、`has_format_error` 等状态字段，`query()`、`execute_actions()`、`step()` 每一层都要写 `if` 透传。
+2. **携带消息信封，统一接入主循环**：所有可控中断统一继承 `InterruptAgentFlow` 并自带 `self.messages`。`DefaultAgent.step()` 保持一行极简代码；`run()` 通过 `except FormatError`（补记账并限制连续出错次数）和 `except InterruptAgentFlow`（统一追加 `e.messages` 并检测 `role="exit"`）集中收口，末尾再用 `finally: self.save(...)` 确保每次都能保存轨迹。
+3. **方便子类扩展（官方 `docs/advanced/control_flow.md` 核心理由）**：外部新增自定义环境或模型时，只要抛出继承 `InterruptAgentFlow` 的异常就能接入同一套循环，不用修改父类或中间层的返回结构。
+
+</details>
