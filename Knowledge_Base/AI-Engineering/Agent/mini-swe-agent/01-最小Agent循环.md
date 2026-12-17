@@ -74,9 +74,9 @@ export MSWEA_COST_TRACKING="ignore_errors"
 
 > **命令说明**：
 > - **`export 变量名="值"`**：在当前终端窗口里设置环境变量，设置后接下来运行的每条命令都能读到它（不同于写在单条命令最前面、只生效一次的临时变量）。
-> - **`MSWEA_MODEL_NAME`**：`mini-swe-agent` 约定的默认模型环境变量，格式通常是 `服务商前缀/模型名`（详见 `docs/models/quickstart.md`）。比如 `ollama_chat/` 走 Ollama 对话接口，`hosted_vllm/` 走 vLLM 接口，`openai/` 走 OpenAI 兼容接口。
-> - **`OLLAMA_API_BASE` / `HOSTED_VLLM_API_BASE` / `OPENAI_API_BASE`**：本地推理服务的访问地址（`http://localhost:端口`），后面的脚本会把它传给 `litellm` 的 `api_base` 参数，覆盖默认的云端官方网址。
-> - **`OPENAI_API_KEY="local"`**：使用 OpenAI 兼容接口访问本地服务时，客户端库仍会检查密钥环境变量不能为空；本地服务通常不校验真实密钥，填任意非空占位字符串即可。
+> - **`MSWEA_MODEL_NAME`**：`mini-swe-agent` 约定的默认模型环境变量，格式通常是 `服务商前缀/模型名`（详见 `docs/models/quickstart.md`）。比如 `ollama_chat/` 走 Ollama 对话接口，`hosted_vllm/` 走 vLLM 接口（且无需填 `OPENAI_API_KEY`），`openai/` 走 OpenAI 兼容接口。**不要省略前缀**直接写裸模型名（如 `Qwen4-35B-A3B`），否则 `litellm` 会直接报错 `LLM Provider NOT provided`。
+> - **`OLLAMA_API_BASE` / `HOSTED_VLLM_API_BASE` / `OPENAI_API_BASE`**：本地或内网推理服务的访问地址（如 `http://localhost:端口` 或 `http://<服务地址>:端口/v1`），后面的脚本会把它传给 `litellm` 的 `api_base` 参数，覆盖默认的云端官方网址。
+> - **`OPENAI_API_KEY="local"`**：只要前缀用了 `openai/`，客户端库就会校验密钥不能为空（不设置会报 `Missing credentials`）；本地服务通常不校验真实密钥，填任意非空占位字符串即可。若 vLLM 用 `hosted_vllm/` 前缀则无需设置它。
 > - **`MSWEA_COST_TRACKING="ignore_errors"`**：`mini-swe-agent` 的 `LitellmModel` 默认会按内置价格表计算每次调用花费；本地模型或自定义模型通常不在内置价格表里，查不到单价时会报错。设为 `"ignore_errors"` 可先跳过计费报错（也可以按 `docs/models/local_models.md` 配一份自定义价格表 JSON）。
 
 ---
