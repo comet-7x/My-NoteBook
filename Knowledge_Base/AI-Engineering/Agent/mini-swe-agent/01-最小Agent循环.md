@@ -531,6 +531,8 @@ PY
 
 ## 6. 动手观察与小练习
 
-1. 在你运行 `s01_minimal_loop.py` 得到的 `trace` 里，核对 `[2] role='assistant'` 里的 `tool_calls[0]['id']` 和 `[3] role='tool'` 里的 `tool_call_id` 是否一致；如果故意把 `execute_tool_call` 返回的 `tool_call_id` 改成 `"wrong_id"` 再跑，真实模型接口会返回什么报错？
-2. 试着在 `s01_minimal_loop.py` 里给真实模型一个**会故意失败一次**的任务（例如“读取当前目录下 `not_exist_123.txt`，若不存在则打印一句说明并交卷”），观察 `<returncode>1</returncode>` 是如何通过 `role="tool"` 传回模型并让它改换做法的。
-3. 对比你的 `s01_minimal_loop.py` 和 `src/minisweagent/agents/default.py`：为什么 `DefaultAgent` 要把 `FormatError` 和 `Submitted` 都设计成异常，而不是用一堆 `if / else` 状态变量来传递？
+1. 在你运行 `s01_minimal_loop.py` 得到的 `trace` 里，核对 `[2] role='assistant'` 里的 `tool_calls[0]['id']` 和 `[3] role='tool'` 里的 `tool_call_id` 是否一致；如果故意把 `execute_tool_call` 正常返回分支里的 `"tool_call_id"` 改成 `"wrong_id"` 再跑（可以把循环末尾打印也加上 `m.get('tool_call_id')` 确认已改生效），观察接口会有什么反应？
+   - **提示（云端 vs 本地差异）**：OpenAI、Anthropic、DeepSeek 等商业云端 API 会严格校验配对并直接返回 HTTP 400（`BadRequestError`）；但很多本地推理服务（如 vLLM）只是套用模型的 Jinja2 对话模板拼文本，模板往往只取 `content` 而忽略 `tool_call_id`，因此本地模型可能**不会报错、照常继续跑**——这正能帮你看清云端严格协议校验与本地模板渲染的区别。
+2. 试着在 `s01_minimal_loop.py` 里给真实模型一个**直接命令一定会失败一次**的任务（例如：`"运行 cat not_exist_123.txt 读取文件；如果报错失败，再用 ls 查看当前目录有什么文件，最后交卷总结。"`），观察 `<returncode>1</returncode>` 是如何通过 `role="tool"` 传回模型并让它改换做法的。
+   - **提示**：不要写成“若不存在则……”这种带防御暗示的问法，否则聪明一点的模型会直接写 `if [ -f not_exist_123.txt ]; then ... else echo ...; fi`，走 `else` 分支返回 `<returncode>0</returncode>`，绕过失败实验；另外如果模型交卷时只跑了 `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` 而没在下一行打印总结，`role="exit"` 的 `content` 会是空字符串 `''`。
+3. 对比你的 `s01_minimal_loop.py` 和 `src/minisweagent/agents/default.py`（以及 `src/minisweagent/exceptions.py`、`docs/advanced/control_flow.md`）：为什么 `DefaultAgent` 要把 `FormatError` 和 `Submitted` 都设计成继承 `InterruptAgentFlow` 的异常，而不是用一堆 `if / else` 状态变量层层往外传递？
