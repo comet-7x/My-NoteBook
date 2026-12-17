@@ -282,6 +282,24 @@ def execute_tool_call(tool_call_id: str, arguments_json: str) -> dict:
 
 </details>
 
+> [!note]+ 参考答案（点击展开）
+> ```python
+> import json
+> import subprocess
+>
+> def execute_tool_call(tool_call_id: str, arguments_json: str) -> dict:
+>     args = json.loads(arguments_json)
+>     command = args["command"]
+>     result = subprocess.run(command, shell=True, capture_output=True, text=True)
+>     output = result.stdout + result.stderr
+>     return {
+>         "role": "tool",
+>         "tool_call_id": tool_call_id,
+>         "content": f"<returncode>{result.returncode}</returncode>\n<output>\n{output}</output>",
+>     }
+> ```
+
+
 > **延伸笔记：从零件 2 看协议边界与记忆层（Memory）**
 > 1. **`tool_call_id` 是哪里来的？做记忆（Memory）时能改吗？**
 >    它由**模型服务端或推理引擎**在返回 `tool_calls` 时生成，没有全行业统一格式（不是固定的雪花 ID：OpenAI 常见 `call_...`，Anthropic 常见 `toolu_...`，本地推理引擎也可能是 `chatcmpl-tool-...` 或随机串），只要求同一次对话里唯一且能配对。在**继续发给模型的当前对话上下文**里，不能只替换一边，否则接口会因配对失败报错；如果要做离线存储或长期记忆检索，在自己的数据表里另加内部序号即可，不必改掉原始 `tool_call_id`（除非整段历史已经被压缩成纯文本摘要）。
