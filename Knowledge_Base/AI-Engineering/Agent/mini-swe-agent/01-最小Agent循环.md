@@ -216,7 +216,166 @@ PY
 
 ---
 
-## 7. 小练习
+## 7. 亲手构建一个最小 Agent 循环
+
+光看懂 `DefaultAgent` 还不够，这一节我们不导入 `mini-swe-agent` 的任何类，只用 Python 自带的标准库，亲手写出一个约 45 行的最小 Agent 循环（思路对应 `minimal-agent.com` 的 50 行原型）。
+
+### 第一步：拆出要写的 3 个部分
+
+1. **结束异常 `Submitted` 和模拟模型 `FakeModel`**：一个负责带出退出消息，一个按顺序返回预设的 `assistant` 回复。
+2. **命令执行函数 `execute_command`**：在本地终端运行命令；如果退出码为 `0` 且输出第一行是 `COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`，就抛出 `Submitted`。
+3. **主循环 `run_agent`**：初始化对话记录，用 `while True` 反复“问模型 → 执行命令 → 把结果写回 `messages`”，直到最后一条消息的 `role` 变成 `"exit"`。
+
+### 第二步：补全下面的核心骨架
+
+先新建一个文件 `s01_minimal_loop.py`，把下面骨架抄进去，试着自己补全标注了 `# TODO` 的 3 处（补完前先不要看下一小节的完整答案）：
+
+```python
+import subprocess
+
+
+class Submitted(Exception):
+    def __init__(self, exit_message: dict):
+        self.exit_message = exit_message
+
+
+class FakeModel:
+    def __init__(self, replies: list[dict]):
+        self.replies = replies
+        self.step = 0
+
+    def query(self, messages: list[dict]) -> dict:
+        # 真实模型会去掉消息里的 extra 再发给云端接口；这里直接按顺序取预设回复
+        reply = self.replies[self.step]
+        self.step += 1
+        return reply
+
+
+def execute_command(command: str) -> str:
+    result = subprocess.run(command, shell=True, capture_output=True, text=True)
+    lines = result.stdout.splitlines()
+    if result.returncode == 0 and lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT":
+        submission = "\n".join(lines[1:])
+        # TODO 1：抛出 Submitted 异常，里面传入一条 role="exit" 的消息字典
+        pass
+    return f"<returncode>{result.returncode}</returncode>\n<output>\n{result.stdout}</output>"
+
+
+def run_agent(model: FakeModel, task: str) -> list[dict]:
+    messages = [
+        {"role": "system", "content": "You are a helpful coding assistant."},
+        {"role": "user", "content": f"Task: {task}"},
+    ]
+    while True:
+        try:
+            # TODO 2：调用 model.query(messages) 拿到回复并加入 messages，
+            # 再取出 assistant_msg["extra"]["command"] 交给 execute_command 执行，
+            # 最后把返回的观察文本包装成 {"role": "user", "content": ...} 加入 messages
+            pass
+        except Submitted as e:
+            messages.append(e.exit_message)
+        # TODO 3：当 messages 最后一条的 role 是 "exit" 时跳出循环
+    return messages
+```
+
+这里用到的新语法与标准库含义如下：
+
+- **`import subprocess` 与 `subprocess.run(...)`**：`subprocess` 是 Python 自带的“子进程”标准库，用来在代码里启动终端执行命令。
+  - `shell=True`：把字符串交给系统 shell（如 bash）执行；
+  - `capture_output=True`：捕获命令的输出存进 `result.stdout`，不直接刷屏；
+  - `text=True`：直接按普通字符串返回输出，而不是原始字节。
+- **`class Submitted(Exception):` 与 `__init__(self, ...)`**：定义一个继承自 Python 内置 `Exception`（异常基类）的新类，这样才能用 `raise` 抛出、用 `except` 接住；`__init__` 在创建异常对象时自动运行，`self` 代表当前这个对象本身，`self.exit_message = exit_message` 把退出消息挂在对象上带出去。
+- **`splitlines()`、`.strip()` 与 `"\n".join(lines[1:])`**：`splitlines()` 按换行把多行输出拆成列表；`strip()` 去掉首尾空白；`lines[1:]` 取第 1 行之后的所有剩余行，再用 `"\n".join(...)` 拼回文本。
+- **`pass`**：Python 里的占位关键字，表示“这里先什么都不做”，等你把 `# TODO` 替换成真实代码。
+- **`messages.append(...)`**：往列表末尾追加一条新元素。
+
+### 第三步：核对完整代码并运行自检
+
+把你写的 `s01_minimal_loop.py` 补上底部的两段 `assert`（断言检查：条件成立时安静通过，不成立时立刻报错），或者直接对照下面完整版本运行 `python s01_minimal_loop.py`（若使用 `uv` 或虚拟环境，把 `python` 换成 `uv run python` 或你的解释器路径）：
+
+```python
+import subprocess
+
+
+class Submitted(Exception):
+    def __init__(self, exit_message: dict):
+        self.exit_message = exit_message
+
+
+class FakeModel:
+    def __init__(self, replies: list[dict]):
+        self.replies = replies
+        self.step = 0
+
+    def query(self, messages: list[dict]) -> dict:
+        reply = self.replies[self.step]
+        self.step += 1
+        return reply
+
+
+def execute_command(command: str) -> str:
+    result = subprocess.run(command, shell=True, capture_output=True, text=True)
+    lines = result.stdout.splitlines()
+    if result.returncode == 0 and lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT":
+        submission = "\n".join(lines[1:])
+        raise Submitted({
+            "role": "exit",
+            "content": submission,
+            "extra": {"exit_status": "Submitted", "submission": submission},
+        })
+    return f"<returncode>{result.returncode}</returncode>\n<output>\n{result.stdout}</output>"
+
+
+def run_agent(model: FakeModel, task: str) -> list[dict]:
+    messages = [
+        {"role": "system", "content": "You are a helpful coding assistant."},
+        {"role": "user", "content": f"Task: {task}"},
+    ]
+    while True:
+        try:
+            assistant_msg = model.query(messages)
+            messages.append(assistant_msg)
+            observation = execute_command(assistant_msg["extra"]["command"])
+            messages.append({"role": "user", "content": observation})
+        except Submitted as e:
+            messages.append(e.exit_message)
+        if messages[-1].get("role") == "exit":
+            break
+    return messages
+
+
+# 自检 1：2 步正常结束
+m1 = FakeModel([
+    {"role": "assistant", "content": "先看当前目录", "extra": {"command": "pwd"}},
+    {"role": "assistant", "content": "交卷完成", "extra": {"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 'All done!'"}},
+])
+msgs1 = run_agent(m1, "看看当前在哪个文件夹")
+assert len(msgs1) == 6
+assert msgs1[-1]["role"] == "exit"
+assert msgs1[-1]["content"] == "All done!"
+
+# 自检 2：第 2 步退出码非 0 不结束，第 3 步恢复交卷
+m2 = FakeModel([
+    {"role": "assistant", "content": "先看当前目录", "extra": {"command": "pwd"}},
+    {"role": "assistant", "content": "尝试交卷但失败", "extra": {"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && false"}},
+    {"role": "assistant", "content": "重新交卷", "extra": {"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\necho 'Recovered!'"}},
+])
+msgs2 = run_agent(m2, "看看当前在哪个文件夹")
+assert len(msgs2) == 8
+assert "<returncode>1</returncode>" in msgs2[5]["content"]
+assert msgs2[-1] == {"role": "exit", "content": "Recovered!", "extra": {"exit_status": "Submitted", "submission": "Recovered!"}}
+
+print("ALL_PASS")
+for i, m in enumerate(msgs1):
+    print(f"[{i}] role={m['role']:9s} | content={m['content']!r}")
+```
+
+终端看到第一行打印 `ALL_PASS` 并输出 `[0]` 到 `[5]` 共 6 条消息，就说明你亲手写出的最小 Agent 循环已经跑通了。
+
+---
+
+## 8. 小练习
 
 1. 如果 `messages` 最后一条是 `role="user"`，循环下一轮会做什么？最后一条变成什么 `role` 时循环才会 `break`？
 2. `extra` 里保存了 `actions`、`cost`、`returncode` 等字段，这些字段会原样发给大模型吗？
+3. 在你写的 `s01_minimal_loop.py` 里，如果模型最多只允许跑 3 步（类似 `DefaultAgent` 的 `step_limit`），应该加在 `run_agent` 的哪一行前面？
