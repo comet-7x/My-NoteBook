@@ -7,7 +7,7 @@ aliases: []
 
 # 第 1 课：最小 Agent 循环
 
-> 参考资料：[`minimal-agent.com`](https://minimal-agent.com/#our-first-prototype-in-50-lines) · `docs/advanced/control_flow.md` · `docs/models/quickstart.md`
+> 参考资料：[`minimal-agent.com`](https://minimal-agent.com/#our-first-prototype-in-50-lines) · `docs/advanced/control_flow.md` · `docs/models/quickstart.md` · `docs/models/local_models.md`
 
 ## 1. 为什么需要一个循环
 
@@ -32,21 +32,52 @@ Coding Agent 做的事，就是在真实大模型外面套一个 `while` 循环�
 
 `mini-swe-agent` 使用 `litellm`（一个统一封装 OpenAI、Anthropic、DeepSeek、本地模型等上百家接口的 Python 库）来调用大模型。
 
-如果你之前已经运行过仓库的初始化命令 `mini-extra config setup`，跳过下面这步即可（`mini-swe-agent` 会自动从你的全局 `.env` 文件读取配置）。否则，在当前终端运行前先设置你的模型名和 API Key（调用云端模型服务的密钥），按你实际使用的服务商任选其一：
+如果你之前已经运行过仓库的初始化命令 `mini-extra config setup`，跳过下面这步即可（`mini-swe-agent` 会自动从你的全局 `.env` 文件读取配置）。否则，按你使用**云端模型**还是**本地模型**，在当前终端运行前二选一配置：
+
+### 情况 A：使用云端模型（OpenAI / DeepSeek 等）
+
+设置模型名和对应服务商的 API Key（调用云端模型服务的密钥）：
 
 ```bash
-# 示例 A：OpenAI 或兼容接口（若用自定义/中转地址，可再加 OPENAI_API_BASE）
+# 示例 1：OpenAI 或兼容接口（若用自定义/中转地址，可再加 OPENAI_API_BASE）
 export MSWEA_MODEL_NAME="openai/gpt-5.4-mini"
 export OPENAI_API_KEY="你的密钥"
 
-# 示例 B：DeepSeek
+# 示例 2：DeepSeek
 export MSWEA_MODEL_NAME="deepseek/deepseek-chat"
 export DEEPSEEK_API_KEY="你的密钥"
 ```
 
+### 情况 B：使用本地模型（Ollama / vLLM / LM Studio 等）
+
+如果你在本机跑本地模型（不用云端 API 密钥，也不用花接口费用），只需注意两点（详见官方 `docs/models/local_models.md`）：
+1. 选一个**支持工具调用（Tool Calling）**的本地模型（例如 Qwen3、Qwen2.5-Coder 等），如果模型本身不支持原生 `tool_calls`，后面循环里就会反复触发“未调用工具”的纠偏提示；
+2. 模型名必须带服务商前缀，告诉 `litellm` 用哪种本地协议和本地端口地址（`api_base`）通信，并关掉内置价格表查询报错：
+
+```bash
+# 示例 1：Ollama（先确保本机已启动 Ollama，并拉取了支持工具调用的模型）
+export MSWEA_MODEL_NAME="ollama_chat/qwen3:8b"
+export OLLAMA_API_BASE="http://localhost:11434"
+export MSWEA_COST_TRACKING="ignore_errors"
+
+# 示例 2：vLLM（参考 docs/models/local_models.md，默认端口 8000）
+export MSWEA_MODEL_NAME="hosted_vllm/你的模型名"
+export HOSTED_VLLM_API_BASE="http://localhost:8000/v1"
+export MSWEA_COST_TRACKING="ignore_errors"
+
+# 示例 3：LM Studio / llama.cpp 等兼容 OpenAI 接口的本地服务（把端口换成你本机实际端口）
+export MSWEA_MODEL_NAME="openai/你的模型名"
+export OPENAI_API_BASE="http://localhost:1234/v1"
+export OPENAI_API_KEY="local"
+export MSWEA_COST_TRACKING="ignore_errors"
+```
+
 > **命令说明**：
 > - **`export 变量名="值"`**：在当前终端窗口里设置环境变量，设置后接下来运行的每条命令都能读到它（不同于写在单条命令最前面、只生效一次的临时变量）。
-> - **`MSWEA_MODEL_NAME`**：`mini-swe-agent` 约定的默认模型环境变量，格式通常是 `服务商/模型名`（详见 `docs/models/quickstart.md`）。
+> - **`MSWEA_MODEL_NAME`**：`mini-swe-agent` 约定的默认模型环境变量，格式通常是 `服务商前缀/模型名`（详见 `docs/models/quickstart.md`）。比如 `ollama_chat/` 走 Ollama 对话接口，`hosted_vllm/` 走 vLLM 接口，`openai/` 走 OpenAI 兼容接口。
+> - **`OLLAMA_API_BASE` / `HOSTED_VLLM_API_BASE` / `OPENAI_API_BASE`**：本地推理服务的访问地址（`http://localhost:端口`），后面的脚本会把它传给 `litellm` 的 `api_base` 参数，覆盖默认的云端官方网址。
+> - **`OPENAI_API_KEY="local"`**：使用 OpenAI 兼容接口访问本地服务时，客户端库仍会检查密钥环境变量不能为空；本地服务通常不校验真实密钥，填任意非空占位字符串即可。
+> - **`MSWEA_COST_TRACKING="ignore_errors"`**：`mini-swe-agent` 的 `LitellmModel` 默认会按内置价格表计算每次调用花费；本地模型或自定义模型通常不在内置价格表里，查不到单价时会报错。设为 `"ignore_errors"` 可先跳过计费报错（也可以按 `docs/models/local_models.md` 配一份自定义价格表 JSON）。
 
 ---
 
@@ -89,13 +120,15 @@ BASH_TOOL = {
 
 model_name = os.getenv("MSWEA_MODEL_NAME")
 assert model_name, "请先通过 export MSWEA_MODEL_NAME=... 或 mini-extra config setup 配置模型名"
+api_base = os.getenv("OPENAI_API_BASE") or os.getenv("HOSTED_VLLM_API_BASE") or os.getenv("OLLAMA_API_BASE")
+model_kwargs = {"api_base": api_base} if api_base else {}
 
 messages = [
     {"role": "system", "content": "You are a helpful coding assistant. Always use the bash tool."},
     {"role": "user", "content": "Task: 用命令查看当前工作目录"},
 ]
 
-response = litellm.completion(model=model_name, messages=messages, tools=[BASH_TOOL])
+response = litellm.completion(model=model_name, messages=messages, tools=[BASH_TOOL], **model_kwargs)
 msg = response.choices[0].message.model_dump()
 print("模型回复角色:", msg["role"])
 print("模型文字说明:", msg.get("content"))
@@ -107,6 +140,7 @@ PY
 > - **`MSWEA_SILENT_STARTUP=1`**：写在命令最前面，表示“仅对这一次运行临时设置环境变量”。对照 `src/minisweagent/__init__.py` 和 `src/minisweagent/models/__init__.py`，未设置它时导入 `mini-swe-agent` 会打印版本号、v2 迁移链接、全局配置文件路径，以及（设置限额时的）全局花费/调用上限提示；设为 `1` 可屏蔽这些启动横幅，让输出更干净。
 > - **`python - <<'PY'` 到最后的 `PY`**：终端的 Here-Document（多行输入）语法，不用新建 `.py` 文件就能直接运行多行 Python 代码。`-` 让 `python` 从标准输入读代码；`<<'PY'` 把到单独一行 `PY` 为止的内容传入；`'PY'` 加单引号防止终端提前展开 `$` 或反斜杠。
 > - **`os.getenv("MSWEA_MODEL_NAME")`**：从环境变量读取模型名；后面的 `assert 条件, "提示"` 是断言检查，如果没读到模型名就立刻报错提醒。
+> - **`model_kwargs` 与 `**model_kwargs`**：如果用户设置了本地模型地址（`api_base`），就把 `{"api_base": api_base}` 装进字典；`**model_kwargs` 是 Python 的字典关键字解包写法，相当于把字典里的键值拆开作为命名参数（`api_base="..."`）传给 `litellm.completion`。如果用云端官方接口、没设这些地址变量，`model_kwargs` 就是空字典 `{}`，等于什么都不多传。
 > - **`response.choices[0].message.model_dump()`**：大模型接口可能返回多个候选项，`.choices[0]` 取第 1 条消息对象，`.model_dump()` 把它转成普通的 Python 字典，方便查看和存进 `messages`。
 
 运行后，你会看到真实模型返回了 `role: assistant`，以及类似下面的 `tool_calls`：
@@ -288,7 +322,7 @@ def prepare_messages(messages: list[dict]) -> list[dict]:
     return [{k: v for k, v in m.items() if k != "extra"} for m in messages]
 
 
-def run_agent(model_name: str, task: str, max_steps: int = 8) -> list[dict]:
+def run_agent(model_name: str, task: str, max_steps: int = 8, model_kwargs: dict | None = None) -> list[dict]:
     messages = [
         {
             "role": "system",
@@ -306,7 +340,12 @@ def run_agent(model_name: str, task: str, max_steps: int = 8) -> list[dict]:
 
     for step in range(1, max_steps + 1):
         try:
-            response = litellm.completion(model=model_name, messages=prepare_messages(messages), tools=[BASH_TOOL])
+            response = litellm.completion(
+                model=model_name,
+                messages=prepare_messages(messages),
+                tools=[BASH_TOOL],
+                **(model_kwargs or {}),
+            )
             assistant_msg = response.choices[0].message.model_dump()
             messages.append(assistant_msg)
 
@@ -337,7 +376,9 @@ def run_agent(model_name: str, task: str, max_steps: int = 8) -> list[dict]:
 if __name__ == "__main__":
     model_name = os.getenv("MSWEA_MODEL_NAME")
     assert model_name, "请先通过 export MSWEA_MODEL_NAME=... 或 mini-extra config setup 配置模型名"
-    trace = run_agent(model_name, "查看当前工作目录路径和 Python 版本，确认后提交一句话总结。")
+    api_base = os.getenv("OPENAI_API_BASE") or os.getenv("HOSTED_VLLM_API_BASE") or os.getenv("OLLAMA_API_BASE")
+    model_kwargs = {"api_base": api_base} if api_base else {}
+    trace = run_agent(model_name, "查看当前工作目录路径和 Python 版本，确认后提交一句话总结。", model_kwargs=model_kwargs)
     print("\n=== 消息轨迹 ===")
     for i, m in enumerate(trace):
         n_calls = len(m.get("tool_calls") or [])
@@ -345,6 +386,7 @@ if __name__ == "__main__":
 ```
 
 > **这里的新写法说明**：
+> - **`model_kwargs: dict | None = None` 与 `**(model_kwargs or {})`**：表示这个参数可以是字典也可以不传（默认为 `None`）；函数里不要把默认参数直接写成 `= {}`（Python 中可变字典作为默认值会在多次调用间共享），所以写成 `None`，传参时再用 `model_kwargs or {}` 在为 `None` 时兜底成空字典。
 > - **`{k: v for k, v in m.items() if k != "extra"}`**：Python 的字典推导式，意思是“遍历消息字典里的每对键值 `(k, v)`，只保留键不是 `'extra'` 的那部分组成新字典”。
 > - **`continue` 与 `break`**：`continue` 跳过本轮剩余代码，立刻开始下一轮循环；`break` 直接终止整个循环。
 > - **`for step in range(1, max_steps + 1): ... else:`**：`range(1, 9)` 生成 `1` 到 `8` 共 8 轮，防止真实模型死循环一直烧费用。`for ... else:` 中的 `else` 只有在循环**没有遇到 `break`、自然跑完所有步数**时才会执行（相当于步数超限兜底）。
@@ -396,10 +438,12 @@ from minisweagent.models.litellm_model import LitellmModel
 
 model_name = os.getenv("MSWEA_MODEL_NAME")
 assert model_name, "请先通过 export MSWEA_MODEL_NAME=... 或 mini-extra config setup 配置模型名"
+api_base = os.getenv("OPENAI_API_BASE") or os.getenv("HOSTED_VLLM_API_BASE") or os.getenv("OLLAMA_API_BASE")
+model_kwargs = {"api_base": api_base} if api_base else {}
 
 config = yaml.safe_load((package_dir / "config" / "mini.yaml").read_text())
 agent = DefaultAgent(
-    LitellmModel(model_name=model_name),
+    LitellmModel(model_name=model_name, model_kwargs=model_kwargs),
     LocalEnvironment(),
     **config["agent"],
 )
@@ -412,7 +456,8 @@ PY
 ```
 
 > **这里的新写法说明**：
-> - **`MSWEA_COST_TRACKING=ignore_errors`**：`LitellmModel` 默认会按内置价格表计算每次调用花费；如果你使用的是自定义中转模型或本地未收录模型，内置价格表查不到单价时会报错。加上这个环境变量可以先跳过计费报错（第 2 课会详细讲 `cost_tracking`）。
+> - **`LitellmModel(model_name=model_name, model_kwargs=model_kwargs)`**：在正式的 `mini-swe-agent` 配置里（见 `docs/models/local_models.md`），框架不会自己去猜本地端口，而是统一通过 `model_kwargs` 把 `api_base`、`custom_llm_provider` 等参数透传给 `litellm.completion`；用 `mini` 命令行时，也可以把 `model.model_kwargs.api_base` 和 `model.cost_tracking: "ignore_errors"` 直接写进 YAML 配置文件里。
+> - **`MSWEA_COST_TRACKING=ignore_errors`**：如第 2 节说明，对本地或自定义模型跳过内置价格表查询报错（第 2 课会详细讲 `cost_tracking` 与自定义价格表 `LITELLM_MODEL_REGISTRY_PATH`）。
 > - **`**config["agent"]`**：Python 的字典解包语法，把 `mini.yaml` 里 `agent` 下面的 `system_template`、`instance_template` 等键值直接作为参数传给 `DefaultAgent`。
 
 > **补充说明（不要混淆测试替身和真实协议）**：仓库 `src/minisweagent/models/test_models.py` 里还有一个纯文本 `DeterministicModel`，它只是为了让 `pytest` 单元测试在不联网时跑通而写死回复的替身（并且会把输出伪装成 `role="user"` 而不是 `role="tool"`）。实际使用 `mini-swe-agent` 时，默认走的是本课学到的 `LitellmModel` + 原生 `tool_calls` + `role="tool"`。
