@@ -205,6 +205,15 @@ PY
 
 运行后会打印一条包含当前目录和 `returncode=0` 的 `role="tool"` 字典。
 
+> **延伸笔记：从零件 2 看协议边界与记忆层（Memory）**
+> 1. **`tool_call_id` 是哪里来的？做记忆（Memory）时能改吗？**
+>    它由**模型服务端或推理引擎**在返回 `tool_calls` 时生成，没有全行业统一格式（不是固定的雪花 ID：OpenAI 常见 `call_...`，Anthropic 常见 `toolu_...`，本地推理引擎也可能是 `chatcmpl-tool-...` 或随机串），只要求同一次对话里唯一且能配对。在**继续发给模型的当前对话上下文**里，不能只替换一边，否则接口会因配对失败报错；如果要做离线存储或长期记忆检索，在自己的数据表里另加内部序号即可，不必改掉原始 `tool_call_id`（除非整段历史已经被压缩成纯文本摘要）。
+> 2. **为什么很多 Agent 会自己重构消息结构，而不直接存模型原话？**
+>    - `mini-swe-agent` 走极简路线：直接存模型返回的原始消息字典，只把解析后的 `actions`、花费、未截断的 `raw_output` 等框架私有数据外挂在自定义的 `extra` 键里，发给大模型前再由 `LitellmModel._prepare_messages_for_api()`（见 `src/minisweagent/models/litellm_model.py`）把 `extra` 剥掉。
+>    - 带完整记忆系统的通用 Agent 往往会先定义自己的内部消息/事件结构，发请求前再转换成各厂商的格式，这样才能兼容不同模型的工具协议、隔离耗时/花费等系统信息，并方便把早期多轮对话折叠压缩成摘要。
+> 3. **`<returncode>` / `<output>` 这类标签算是在做 Memory 吗？**
+>    它只做了记忆链路最前端的**单条结果整理与裁剪**：用 `<returncode>`、`<output>`（交互配置 `src/minisweagent/config/mini.yaml` 里也改用 JSON，并在 `default.yaml` / `mini.yaml` 中设定输出达到 `10000` 字符时只给模型保留首尾各 `5000` 字符、把完整 `raw_output` 留在本机 `extra`）来区分状态与正文、防止单次命令输出撑爆上下文。但它还没有“多轮历史压缩/遗忘”和“跨任务长期记忆”（`DefaultAgent.messages` 在单次运行内只增不减，`save()` 只把轨迹存盘供事后查看）。
+
 ---
 
 ### 零件 3：交卷暗号 `Submitted` 异常
