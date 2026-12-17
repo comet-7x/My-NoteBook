@@ -507,14 +507,14 @@ PY
 > - **`MSWEA_COST_TRACKING=ignore_errors`**：如第 2 节说明，对本地或自定义模型跳过内置价格表查询报错（第 2 课会详细讲 `cost_tracking` 与自定义价格表 `LITELLM_MODEL_REGISTRY_PATH`）。
 > - **`**config["agent"]`**：Python 的字典解包语法，把 `mini.yaml` 里 `agent` 下面的 `system_template`、`instance_template` 等键值直接作为参数传给 `DefaultAgent`。
 
-运行后的典型参考输出如下（注意 `mini.yaml` 里把工具返回模板配成了 JSON，而不是前面手写原型里的 XML；不同模型的步数与总结内容会有所不同）：
+运行后的典型参考输出如下（这里只传了 `config["agent"]`，未把 `config["model"]` 传给 `LitellmModel`，因此工具返回沿用 `LitellmModelConfig` 默认的 XML 格式；若额外传入 `mini.yaml` 的 `model.observation_template` 则会变成 JSON；不同模型的步数与总结内容会有所不同）：
 
 ```text
 最终结果: {'exit_status': 'Submitted', 'submission': '当前工作目录为 /path/to/your/cwd，Python 版本为 3.12.x。\n'}
 [0] role=system    | tool_calls=0 | content='You are a helpful assistant that can interact with a computer.\n'
 [1] role=user      | tool_calls=0 | content='Please solve this issue: 查看当前工作目录路径和 Python 版本，确认后提交一句话总结。\n...'
 [2] role=assistant | tool_calls=1 | content='...'
-[3] role=tool      | tool_calls=0 | content='{\n  "returncode": 0,\n  "output": "/path/to/your/cwd\\nPython 3.12.x\\n"\n}'
+[3] role=tool      | tool_calls=0 | content='<returncode>0</returncode>\n<output>\n/path/to/your/cwd\nPython 3.12.x\n</output>'
 [4] role=assistant | tool_calls=1 | content='...'
 [5] role=exit      | tool_calls=0 | content='当前工作目录为 /path/to/your/cwd，Python 版本为 3.12.x。\n'
 ```
