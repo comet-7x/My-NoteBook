@@ -154,6 +154,11 @@ PY
 1. **`arguments` 是一段 JSON 字符串**（例如 `'{"command": "pwd"}'`），不是现成的字典，下一步需要用 `json.loads(...)` 解析；
 2. **每个工具调用都有一个唯一编号 `id`**（如 `'call_...'`），后面把命令输出还给模型时必须带着一模一样的 `tool_call_id`。
 
+另外，在 `模型全部信息` 里你还会看到几个常见字段，顺手认清它们即可：
+- **`tool_calls` 与 `function_call`**：`tool_calls` 是当前标准的工具调用列表（一次可列出多个工具调用）；`function_call` 是早期单函数调用接口遗留的旧字段，传了 `tools` 参数时它通常为 `None`（注意它和 OpenAI Responses API 里 `type: "function_call"` 的结构不是一回事）。
+- **`reasoning_content` 与 `reasoning`**：带思考能力的模型可能会把推理过程放在这里。`reasoning_content` 是 `litellm` 统一后的字段名；部分推理后端（如 vLLM）还会额外透传一个兼容字段 `reasoning`，内容通常与 `reasoning_content` 一致。
+- **`refusal`**：模型因安全策略等原因拒绝响应时的说明文本；正常返回时为 `None`（或省略不返回），`mini-swe-agent` 主循环里不会用到它。
+
 ---
 
 ### 零件 2：解析 `tool_calls` 并执行命令，组装 `role="tool"` 消息
