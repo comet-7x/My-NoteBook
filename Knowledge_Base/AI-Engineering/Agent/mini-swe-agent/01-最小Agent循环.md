@@ -130,7 +130,8 @@ messages = [
 
 response = litellm.completion(model=model_name, messages=messages, tools=[BASH_TOOL], **model_kwargs)
 msg = response.choices[0].message.model_dump()
-print("模型回复角色:", msg["role"])
+print("模型全部信息:", msg)
+print("\n---\n\n模型回复角色:", msg["role"])
 print("模型文字说明:", msg.get("content"))
 print("模型工具调用:", msg.get("tool_calls"))
 PY
