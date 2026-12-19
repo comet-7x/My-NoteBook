@@ -172,19 +172,19 @@ PY
 
 #### 动手填空：补全零件 1 核心代码
 
-试着补全下面 3 处 `___`（消息清洗过滤字段、JSON 解析函数、工具名校验）：
+试着补全下面 3 处 `TODO`（把 `...` 替换成正确代码）：
 
 ```python
 def prepare_messages(messages: list[dict]) -> list[dict]:
-    return [{k: v for k, v in msg.items() if k != ___} for msg in messages]
+    return [{k: v for k, v in msg.items() if k != ...} for msg in messages]  # TODO 1: 过滤掉框架内部附加的键名
 
 def parse_tool_calls(tool_calls: list) -> list[dict]:
     if not tool_calls:
         raise FormatError({"role": "user", "content": "No tool calls found.", "extra": {"interrupt_type": "FormatError"}})
     actions = []
     for tc in tool_calls:
-        args = ___(tc.function.arguments)
-        if tc.function.name != ___:
+        args = ...(tc.function.arguments)  # TODO 2: 把 JSON 字符串解析成字典
+        if tc.function.name != ...:        # TODO 3: 校验工具名必须为唯一允许的 bash 工具
             raise FormatError({"role": "user", "content": f"Unknown tool '{tc.function.name}'."})
         actions.append({"command": args["command"], "tool_call_id": tc.id})
     return actions
@@ -262,17 +262,17 @@ ignore_errors 模式返回: {'cost': 0.0}
 
 #### 动手填空：补全零件 2 核心代码
 
-试着补全下面 3 处 `___`（调用 LiteLLM 计费函数、兜底费用值、判断是否忽略错误）：
+试着补全下面 3 处 `TODO`：
 
 ```python
 def calc_cost(response, model_name: str, cost_tracking: str = "default") -> dict[str, float]:
     try:
-        cost = ___(response, model=model_name)
+        cost = ...(response, model=model_name)  # TODO 1: 调用 LiteLLM 的计费函数计算本次花费
         if cost <= 0.0:
             raise ValueError(f"Cost must be > 0.0, got {cost}")
     except Exception as e:
-        cost = ___
-        if cost_tracking != ___:
+        cost = ...                              # TODO 2: 计费失败时的兜底花费值（浮点数）
+        if cost_tracking != ...:                # TODO 3: 判断是否未开启“忽略计费错误”模式
             raise RuntimeError(f"Error calculating cost for model {model_name}: {e}") from e
     return {"cost": cost}
 ```
@@ -342,14 +342,14 @@ role=tool | id=call_2 | rc=-1 | content='<exception>action was not executed</exc
 
 #### 动手填空：补全零件 3 核心代码
 
-试着补全下面 3 处 `___`（未执行占位字典的 `returncode`、补齐列表长度的表达式、配对遍历两个列表的内置函数）：
+试着补全下面 3 处 `TODO`：
 
 ```python
 def format_observations(actions: list[dict], outputs: list[dict]) -> list[dict]:
-    not_executed = {"output": "", "returncode": ___, "exception_info": "action was not executed"}
-    padded_outputs = outputs + [not_executed] * (___)
+    not_executed = {"output": "", "returncode": ..., "exception_info": "action was not executed"}  # TODO 1: 未执行动作的占位退出码
+    padded_outputs = outputs + [not_executed] * (...)  # TODO 2: 计算 outputs 比 actions 少了几项
     results = []
-    for action, output in ___(actions, padded_outputs):
+    for action, output in ...(actions, padded_outputs):  # TODO 3: 用内置函数把两个列表按位置一一配对
         results.append({"role": "tool", "tool_call_id": action["tool_call_id"], "content": str(output)})
     return results
 ```
@@ -511,24 +511,24 @@ PY
 
 #### 动手填空：补全第 4 节主循环核心代码
 
-试着补全下面 3 处 `___`（先算钱再解析后出错时补塞费用、正常步清零连续错误计数、连续错误达上限的熔断状态名）：
+试着补全下面 3 处 `TODO`：
 
 ```python
 try:
     actions = parse_tool_calls(resp.choices[0].message.tool_calls or [])
 except FormatError as e:
-    e.messages[0]["extra"].___(cost_output)
+    ...  # TODO 1: 把 cost_output 合并进 e.messages[0]["extra"]，确保格式出错也记账
     raise
 
 # ... 主循环中 ...
 try:
     step()
-    n_consecutive_format_errors = ___
+    n_consecutive_format_errors = ...  # TODO 2: 只要有一轮正常走通，就重置连续出错计数
 except FormatError as e:
     total_cost += e.messages[0].get("extra", {}).get("cost", 0.0)
     n_consecutive_format_errors += 1
     if n_consecutive_format_errors >= max_consecutive_format_errors:
-        messages.append({"role": "exit", "content": ___, "extra": {"exit_status": ___}})
+        messages.append({"role": "exit", "content": ..., "extra": {"exit_status": ...}})  # TODO 3: 填入连续格式超限的退出状态名
 ```
 
 > [!note]- 参考答案（点击展开）
@@ -591,19 +591,16 @@ PY
 
 #### 动手填空：用 `LitellmModel` 配置自建/本地 OpenAI 兼容模型
 
-按 `docs/models/local_models.md`，补全下面自建模型配置中的 3 处 `___`（透传给 `litellm.completion` 的字典参数名、OpenAI 兼容协议名、忽略未映射模型计费报错的选项）：
+按 `docs/models/local_models.md`，补全下面自建模型配置中的 2 处 `TODO`：
 
 ```python
 from minisweagent.models.litellm_model import LitellmModel
 
 model = LitellmModel(
     model_name="my-custom-vlm",
-    ___={
-        "custom_llm_provider": ___,
-        "api_base": "https://your-endpoint/v1",
-        "api_key": "local",
-    },
-    cost_tracking=___,
+    # TODO 1: 补充 model_kwargs 字典，指定 custom_llm_provider="openai"、api_base="https://your-endpoint/v1" 和 api_key="local"
+    ...,
+    cost_tracking=...,  # TODO 2: 填入忽略未映射模型计费报错的模式名
 )
 ```
 

@@ -161,18 +161,18 @@ PY
 
 #### 动手填空：补全零件 1 核心代码
 
-先不看上面代码，试着补全下面 3 个空位（`___`），巩固“带工具说明书发请求并取出消息字典”的写法：
+先不看上面代码，试着补全下面 3 处 `TODO`（把 `...` 替换成正确代码），巩固“带工具说明书发请求并取出消息字典”的写法：
 
 ```python
 # 假定已按上面定义好 model_name、model_kwargs、BASH_TOOL、messages
 response = litellm.completion(
     model=model_name,
     messages=messages,
-    tools=___,       # 1. 把 bash 工具说明书传给模型
+    tools=...,       # TODO 1: 把 bash 工具说明书传给模型
     **model_kwargs,
 )
-msg = ___            # 2. 取出第 1 条回复并转成普通 Python 字典
-print("模型工具调用:", ___)  # 3. 安全读取其中的 tool_calls 字段
+msg = ...            # TODO 2: 取出第 1 条回复并转成普通 Python 字典
+print("模型工具调用:", ...)  # TODO 3: 安全读取其中的 tool_calls 字段
 ```
 
 > [!note]- 参考答案（点击展开）
@@ -239,20 +239,20 @@ PY
 
 #### 动手填空：补全零件 2 核心代码
 
-试着补全下面 4 个空位，把模型传来的 JSON 参数变成一条标准的 `role="tool"` 消息：
+试着补全下面 4 处 `TODO`，把模型传来的 JSON 参数变成一条标准的 `role="tool"` 消息：
 
 ```python
 import json
 import subprocess
 
 def execute_tool_call(tool_call_id: str, arguments_json: str) -> dict:
-    args = ___           # 1. 把 JSON 字符串解析成字典
+    args = ...           # TODO 1: 把 JSON 字符串解析成字典
     command = args["command"]
-    result = subprocess.run(command, shell=True, ___)  # 2. 捕获输出并返回字符串
+    result = subprocess.run(command, shell=True, capture_output=..., text=...)  # TODO 2: 分别设为 True 以捕获输出并转为字符串
     output = result.stdout + result.stderr
     return {
-        "role": ___,     # 3. 填工具结果对应的角色名
-        ___: tool_call_id,  # 4. 填与模型请求对应的 ID 键名
+        "role": ...,        # TODO 3: 填工具结果对应的角色名
+        ...: tool_call_id,  # TODO 4: 填与模型请求对应的 ID 键名
         "content": f"<returncode>{result.returncode}</returncode>\n<output>\n{output}</output>",
     }
 ```
@@ -342,7 +342,7 @@ PY
 
 #### 动手填空：补全零件 3 核心代码
 
-试着补全下面 3 个空位，写出交卷暗号检测与 `Submitted` 异常抛出的核心逻辑：
+试着补全下面 3 处 `TODO`，写出交卷暗号检测与 `Submitted` 异常抛出的核心逻辑：
 
 ```python
 class Submitted(Exception):
@@ -351,9 +351,9 @@ class Submitted(Exception):
 
 # 紧接在 result = subprocess.run(...)、output = result.stdout + result.stderr 之后：
 lines = output.splitlines()
-if ___:  # 1. 同时判断：退出码为 0、有输出行、第一行去空白后等于暗号
-    submission = ___  # 2. 把第 2 行起的内容用换行符拼回字符串
-    ___               # 3. 抛出 Submitted 异常，携带 role="exit" 的字典
+if ...:  # TODO 1: 同时判断：退出码为 0、有输出行、第一行去空白后等于暗号
+    submission = ...  # TODO 2: 把第 2 行起的内容用换行符拼回字符串
+    ...               # TODO 3: 抛出 Submitted 异常，携带 role="exit" 的字典
 ```
 
 > [!note]- 参考答案（点击展开）
@@ -537,14 +537,14 @@ if __name__ == "__main__":
 
 #### 动手填空：补全第 4 节主循环核心代码
 
-试着补全下面 4 个空位，把“发请求、没调工具纠偏、执行工具、捕获退出信号”串成一个完整循环：
+试着补全下面 4 处 `TODO`，把“发请求、没调工具纠偏、执行工具、捕获退出信号”串成一个完整循环：
 
 ```python
 for step in range(1, max_steps + 1):
     try:
         response = litellm.completion(
             model=model_name,
-            messages=___,  # 1. 过滤掉 extra 字段再发给模型
+            messages=...,  # TODO 1: 过滤掉 extra 字段再发给模型
             tools=[BASH_TOOL],
             **(model_kwargs or {}),
         )
@@ -557,15 +557,15 @@ for step in range(1, max_steps + 1):
                 "role": "user",
                 "content": "No tool calls found. Every response MUST include at least one `bash` tool call.",
             })
-            ___  # 2. 跳过本轮后续代码，直接进入下一轮纠偏
+            ...  # TODO 2: 跳过本轮后续代码，直接进入下一轮纠偏
 
         for tc in tool_calls:
-            tool_msg = ___  # 3. 传入工具调用 ID 和参数字符串执行命令
+            tool_msg = ...  # TODO 3: 传入工具调用 ID 和参数字符串执行命令
             messages.append(tool_msg)
     except Submitted as e:
         messages.append(e.exit_message)
 
-    if ___:  # 4. 判断最后一条消息是否为结束信号，是则跳出循环
+    if ...:  # TODO 4: 判断最后一条消息是否为结束信号，是则跳出循环
         break
 ```
 
@@ -684,16 +684,16 @@ PY
 
 #### 动手填空：用框架组件组装 `DefaultAgent`
 
-试着补全下面 4 个空位，把模型、本地环境与配置文件里的模板组装起来运行：
+试着补全下面 4 处 `TODO`，把模型、本地环境与配置文件里的模板组装起来运行：
 
 ```python
 config = yaml.safe_load((package_dir / "config" / "mini.yaml").read_text())
 agent = DefaultAgent(
-    ___(model_name=model_name, model_kwargs=model_kwargs),  # 1. 传入真实模型封装类
-    ___(),                                                   # 2. 传入本机命令执行环境类
-    ___,                                                     # 3. 解包传入 mini.yaml 里的 agent 配置
+    ...(model_name=model_name, model_kwargs=model_kwargs),  # TODO 1: 传入真实模型封装类
+    ...(),                                                   # TODO 2: 传入本机命令执行环境类
+    **...,                                                   # TODO 3: 取出 mini.yaml 里的 agent 配置字典并解包
 )
-result = agent.___("查看当前工作目录路径和 Python 版本，确认后提交一句话总结。")  # 4. 启动主循环
+result = ...("查看当前工作目录路径和 Python 版本，确认后提交一句话总结。")  # TODO 4: 调用 agent 的主循环启动方法
 ```
 
 > [!note]- 参考答案（点击展开）
