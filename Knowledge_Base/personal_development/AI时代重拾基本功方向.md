@@ -39,7 +39,7 @@ flowchart TD
 ```
 
 我现在的流程：
-```
+```mermaid
 flowchart TD
     A[拿到业务需求] --> B[收集相关的材料]
     B --> C[让AI理解分析业务需求]
@@ -48,7 +48,7 @@ flowchart TD
     E --> F[让AI编写代码]
     F --> G[让AI调试与测试]
     G --> H[让AI发现设计缺陷]
-    H --> I[重新思考与重构]
+    H --> I[让AI]
     I --> D
     G --> J[交付与复盘]
 ```
