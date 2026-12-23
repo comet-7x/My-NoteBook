@@ -157,7 +157,7 @@ class NewMessageManager:
         if index is None:
             return deepcopy(self.sessions[session_id])
         elif 0 <= index <= len(self.sessions[session_id]):
-            return [deepcopy(self.sessions[session_id][index])]
+            return [deepcopy(self.sessions[session_id][index:])]
         else:
             raise ValueError(f"Index out of range: {index}")
 
@@ -167,7 +167,7 @@ class NewMessageManager:
         if session_id not in self.sessions:
             return False
         if 0 <= index < len(self.sessions[session_id]):
-            self.sessions[session_id][index] = message
+            self.sessions[session_id][index] = deepcopy(message)
             return True
         else:
             raise ValueError(f"Index out of range: {index}")
