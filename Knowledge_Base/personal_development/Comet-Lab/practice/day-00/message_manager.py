@@ -137,6 +137,24 @@ class NewMessageManager:
         else:
             raise ValueError(f"Index out of range: {index}")
 
+    def list_sessions(self) -> list[str]:
+        return list(self.sessions.keys())
+
+    def list_messages(self, session_id: str) -> Messages:
+        if session_id not in self.sessions:
+            return []
+        return deepcopy(self.sessions[session_id])
+
+    def get_messages(self, session_id: str, index: int | None = None) -> Messages:
+        if session_id not in self.sessions:
+            return []
+        if index is None:
+            return deepcopy(self.sessions[session_id])
+        elif 0 <= index < len(self.sessions[session_id]):
+            return [self.sessions[session_id][index]]
+        else:
+            raise ValueError(f"Index out of range: {index}")
+
 
 def example_usage_1(manager: MessageManager):
     input_messages = [
