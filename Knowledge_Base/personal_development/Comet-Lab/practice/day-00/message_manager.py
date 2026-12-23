@@ -147,6 +147,19 @@ def example_usage_4(manager: MessageManager):
     print(messages)
 
 
+def example_usage_5(manager: MessageManager):
+    messages = [
+        {"role": "user", "content": "Hello sixth"},
+        {"role": "assistant", "content": "Hi sixth!"},
+    ]
+    manager.add_message("session6", messages)
+    messages = manager.get_messages("session6", 1)
+    messages[0].content = "被外部修改了"
+    messages.clear()
+    print(manager.get_messages("session6"))
+    print(messages)
+
+
 if __name__ == "__main__":
     manager = MessageManager()
 
@@ -158,3 +171,5 @@ if __name__ == "__main__":
     example_usage_2(manager)
     print("Running example usage 3")
     example_usage_3(manager)
+    print("Running example usage 4")
+    example_usage_4(manager)
