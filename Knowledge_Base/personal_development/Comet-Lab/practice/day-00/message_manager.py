@@ -67,7 +67,9 @@ class MessageManager:
         if isinstance(message, dict):
             message = SingleMessage(**message)
         if isinstance(message, list):
-            message = [SingleMessage(**m) if isinstance(m, dict) else m for m in message]
+            message = [
+                SingleMessage(**m) if isinstance(m, dict) else m for m in message
+            ]
         self.session_manager.add_session_messages(session_id, message)
 
     def get_messages(self, session_id: str, length: int = 0) -> Messages:
@@ -94,16 +96,19 @@ if __name__ == "__main__":
             {"role": "user", "content": "Hello third"},
             {"role": "assistant", "content": "Hi third!"},
         ],
-        # "session4": [
-        #     {"role": "user", "content": "Hello fourth"},
-        #     {"role": "assistant", "content": "Hi fourth!"},
-        # ],
+        "session3": [
+            {"role": "user", "content": "Hello fourth"},
+            {"role": "assistant", "content": "Hi fourth!"},
+        ],
     }
     manager.add_message("session1", sessions["session1"])
     manager.add_message("session2", sessions["session2"])
+    manager.add_message("session3", sessions["session3"][0])
+
     print("get all messages\n")
     print(manager.get_messages("session1"))
     print(manager.get_messages("session2"))
+    print(manager.get_messages("session3"))
 
     print("\nget last 1 message from session1\n")
     print(manager.get_messages("session1", 1))
