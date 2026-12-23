@@ -18,7 +18,7 @@ class SessionManager:
         """
         self.sessions: dict[str, Message] = {}
 
-    def add_message(self, session_id, message) -> None:
+    def add_session_message(self, session_id, message) -> None:
         """
         Add a message to the session.
         """
@@ -57,3 +57,38 @@ class SessionManager:
 class MessageManager:
     def __init__(self):
         self.session_manager = SessionManager()
+
+    def add_message(self, session_id: str, message: list[dict[MessageRole, str]]) -> None:
+        self.session_manager.add_session_message(session_id, message)
+
+    def get_messages(self, session_id: str, length: int = 0) -> Message:
+        messages = self.session_manager.get_session(session_id)
+        if length > 0:
+            return messages[-length:]
+        return messages
+
+    def clear_all_messages(self, session_id: str = None) -> None:
+        self.session_manager.delete_session(session_id)
+
+    def clear_all_sessions(self) -> None:
+        self.session_manager.clear_all_sessions()
+
+
+if __name__ == "__main__":
+    manager = MessageManager()
+    sessions = {
+        "session1": [
+            {MessageRole.User: "Hello"},
+            {MessageRole.Assistant: "Hi there!"}
+        ],
+        "session2": [
+            {MessageRole.User: "Hello again"},
+            {MessageRole.Assistant: "Hi again!"}
+        ]
+    }
+    manager.add_message("session1", sessions["session1"])
+    manager.add_message("session2", sessions["session2"])
+    print(manager.get_messages("session1"))
+    print(manager.get_messages("session2"))
+
+    
