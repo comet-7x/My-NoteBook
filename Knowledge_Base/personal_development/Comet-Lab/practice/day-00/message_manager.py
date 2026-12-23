@@ -131,21 +131,21 @@ class NewMessageManager:
         copy_message = deepcopy(message)
 
         if isinstance(copy_message, dict):
-            format_message = [SingleMessage(**copy_message)]
+            normalized_messages = [SingleMessage(**copy_message)]
         elif isinstance(copy_message, list):
-            format_message = [
+            normalized_messages = [
                 SingleMessage(**m) if isinstance(m, dict) else m for m in copy_message
             ]
         elif isinstance(copy_message, SingleMessage):
-            format_message = [copy_message]
+            normalized_messages = [copy_message]
         elif isinstance(copy_message, Messages):
-            format_message = copy_message
+            normalized_messages = copy_message
 
         # 判断会话是否存在需要放在消息标准化处理之后，防止在消息标准化过程中失败，导致创建空会话
         if session_id not in self.sessions:
             self.create_session(session_id)
 
-        self.sessions[session_id].extend(format_message)
+        self.sessions[session_id].extend(normalized_messages)
 
     def delete_session(self, session_id: str) -> bool:
         if session_id in self.sessions:
