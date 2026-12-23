@@ -74,9 +74,12 @@ class MessageManager:
 
     def get_messages(self, session_id: str, length: int = 0) -> Messages:
         messages = self.session_manager.get_session(session_id)
+        if length < 0:
+            raise ValueError("Length cannot be negative")
+        if length == 0:
+            return messages.copy()
         if length > 0:
             return messages[-length:]
-        return messages.copy()
 
     def clear_all_messages(self, session_id: str) -> None:
         self.session_manager.delete_session(session_id)
