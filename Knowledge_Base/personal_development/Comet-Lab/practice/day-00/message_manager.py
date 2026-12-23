@@ -18,7 +18,7 @@ class SessionManager:
         """
         self.sessions: dict[str, Message] = {}
 
-    def add_session_message(self, session_id, message) -> None:
+    def add_session_message(self, session_id, message: Message) -> None:
         """
         Add a message to the session.
         """
