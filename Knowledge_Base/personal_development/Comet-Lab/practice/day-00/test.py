@@ -49,7 +49,7 @@ def example_3():
     print(id(a))
     print(id(b))
     print(a[0] is b[0])
-    print(id(a[0]) is id(b[0]))
+    print(id(a[0]) == id(b[0]))
 
 
 if __name__ == "__main__":
