@@ -76,21 +76,22 @@ class MessageManager:
     def __init__(self):
         self.session_manager = SessionManager()
 
-    def add_message(self, session_id: str, message: SingleMessage | Messages) -> None:
-        if isinstance(message, dict):
-            message = SingleMessage(**message)
-        if isinstance(message, list):
-            message = [
-                SingleMessage(**m) if isinstance(m, dict) else m for m in message
+    def add_messages(self, session_id: str, message: SingleMessage | Messages) -> None:
+        add_messages = deepcopy(message)
+        if isinstance(add_messages, dict):
+            add_messages = SingleMessage(**add_messages)
+        if isinstance(add_messages, list):
+            add_messages = [
+                SingleMessage(**m) if isinstance(m, dict) else m for m in add_messages
             ]
-        self.session_manager.add_session_messages(session_id, message)
+        self.session_manager.add_session_messages(session_id, add_messages)
 
     def get_messages(self, session_id: str, length: int | None = None) -> Messages:
         messages = self.session_manager.get_session(session_id)
         max_length = len(messages)
         if length is None:
-            return messages.copy()
-        elif 0 < length < max_length:
+            return messages
+        elif 0 < length <= max_length:
             return messages[-length:]
         else:
             raise ValueError(f"Length out of range: {length}")
@@ -111,17 +112,18 @@ class NewMessageManager:
             self.sessions[session_id] = []
         return True
 
-    def add_messages(self, session_id: str, message: SingleMessage | Messages) -> bool:
+    def add_messagess(self, session_id: str, message: SingleMessage | Messages) -> bool:
+        copy_message = deepcopy(message)
         if session_id not in self.sessions:
             self.create_session(session_id)
-        if isinstance(message, dict):
+        if isinstance(copy_message, dict):
             message = SingleMessage(**message)
-        if isinstance(message, list):
+        if isinstance(copy_message, list):
             message = [
-                SingleMessage(**m) if isinstance(m, dict) else m for m in message
+                SingleMessage(**m) if isinstance(m, dict) else m for m in copy_message
             ]
         self.sessions[session_id].extend(
-            message if isinstance(message, list) else [message]
+            copy_message if isinstance(copy_message, list) else [copy_message]
         )
         return True
 
@@ -176,8 +178,8 @@ def example_usage_1(manager: MessageManager):
         SingleMessage(role=Role.USER, content="Hello third"),
         SingleMessage(role=Role.ASSISTANT, content="Hi third!"),
     ]
-    manager.add_message("session1", input_messages[0])
-    manager.add_message("session1", input_messages[1])
+    manager.add_messages("session1", input_messages[0])
+    manager.add_messages("session1", input_messages[1])
     print(manager.get_messages("session1"))
     manager.clear_all_messages("session1")
     print(manager.get_messages("session1"))
@@ -188,7 +190,7 @@ def example_usage_2(manager: MessageManager):
         SingleMessage(role=Role.USER, content="Hello third"),
         SingleMessage(role=Role.ASSISTANT, content="Hi third!"),
     ]
-    manager.add_message("session2", input_messages)
+    manager.add_messages("session2", input_messages)
     print(manager.get_messages("session2"))
     manager.clear_all_messages("session2")
     print(manager.get_messages("session2"))
@@ -199,8 +201,8 @@ def example_usage_3(manager: MessageManager):
         {"role": Role.USER, "content": "Hello fourth"},
         {"role": Role.ASSISTANT, "content": "Hi fourth!"},
     ]
-    manager.add_message("session3", input_messages[0])
-    manager.add_message("session3", input_messages[1])
+    manager.add_messages("session3", input_messages[0])
+    manager.add_messages("session3", input_messages[1])
     print(manager.get_messages("session3"))
     manager.clear_all_messages("session3")
     print(manager.get_messages("session3"))
@@ -211,7 +213,7 @@ def example_usage_4(manager: MessageManager):
         {"role": Role.USER, "content": "Hello fifth"},
         {"role": Role.ASSISTANT, "content": "Hi fifth!"},
     ]
-    manager.add_message("session4", input_messages)
+    manager.add_messages("session4", input_messages)
     output_messages = manager.get_messages("session4")
     output_messages.clear()
     print("output_messages:", output_messages)
@@ -223,7 +225,7 @@ def example_usage_5(manager: MessageManager):
         {"role": Role.USER, "content": "Hello fifth"},
         {"role": Role.ASSISTANT, "content": "Hi fifth!"},
     ]
-    manager.add_message("session5", input_messages)
+    manager.add_messages("session5", input_messages)
     output_messages = manager.get_messages("session5", 1)
     output_messages.clear()
     print("output_messages:", output_messages)
@@ -235,7 +237,7 @@ def example_usage_6(manager: MessageManager):
         {"role": Role.USER, "content": "Hello sixth"},
         {"role": Role.ASSISTANT, "content": "Hi sixth!"},
     ]
-    manager.add_message("session6", input_messages)
+    manager.add_messages("session6", input_messages)
     output_messages = manager.get_messages("session6", 1)
     print("output messages before modification:", output_messages)
     output_messages[0].content = "被外部修改了"
@@ -249,7 +251,7 @@ def example_usage_7(manager: MessageManager):
         {"role": "unknown", "content": "Hello"},
     ]
     try:
-        manager.add_message("session7", input_messages)
+        manager.add_messages("session7", input_messages)
     except ValueError as e:
         print("Error adding message:", e)
 
@@ -259,8 +261,8 @@ def example_usage_8(manager: MessageManager):
     print("messages in A before modification:", manager.get_messages("A"))
     print("messages in B before modification:", manager.get_messages("B"))
 
-    manager.add_message("A", message)
-    manager.add_message("B", message)
+    manager.add_messages("A", message)
+    manager.add_messages("B", message)
 
     message.content = "从外部修改了"
     print("messages in A after modification:", manager.get_messages("A"))
