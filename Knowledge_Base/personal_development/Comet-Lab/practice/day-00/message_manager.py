@@ -224,7 +224,7 @@ class NewMessageManager:
             raise ValueError(f"Get count out of range: {count}")
 
 
-def example_usage_1(manager):
+def example_usage_1(manager: MessageManager):
     input_messages = [
         SingleMessage(role=Role.USER, content="Hello third"),
         SingleMessage(role=Role.ASSISTANT, content="Hi third!"),
@@ -236,7 +236,7 @@ def example_usage_1(manager):
     print(manager.get_messages("session1"))
 
 
-def example_usage_2(manager):
+def example_usage_2(manager: MessageManager):
     input_messages = [
         SingleMessage(role=Role.USER, content="Hello third"),
         SingleMessage(role=Role.ASSISTANT, content="Hi third!"),
@@ -247,7 +247,7 @@ def example_usage_2(manager):
     print(manager.get_messages("session2"))
 
 
-def example_usage_3(manager):
+def example_usage_3(manager: MessageManager):
     input_messages = [
         {"role": Role.USER, "content": "Hello fourth"},
         {"role": Role.ASSISTANT, "content": "Hi fourth!"},
@@ -259,7 +259,7 @@ def example_usage_3(manager):
     print(manager.get_messages("session3"))
 
 
-def example_usage_4(manager):
+def example_usage_4(manager: MessageManager):
     input_messages = [
         {"role": Role.USER, "content": "Hello fifth"},
         {"role": Role.ASSISTANT, "content": "Hi fifth!"},
@@ -271,7 +271,7 @@ def example_usage_4(manager):
     print("messages after clear:", manager.get_messages("session4"))
 
 
-def example_usage_5(manager):
+def example_usage_5(manager: MessageManager):
     input_messages = [
         {"role": Role.USER, "content": "Hello fifth"},
         {"role": Role.ASSISTANT, "content": "Hi fifth!"},
@@ -283,7 +283,7 @@ def example_usage_5(manager):
     print("messages after clear:", manager.get_messages("session5"))
 
 
-def example_usage_6(manager):
+def example_usage_6(manager: MessageManager):
     input_messages = [
         {"role": Role.USER, "content": "Hello sixth"},
         {"role": Role.ASSISTANT, "content": "Hi sixth!"},
@@ -296,7 +296,7 @@ def example_usage_6(manager):
     print("output messages:", output_messages)
 
 
-def example_usage_7(manager):
+def example_usage_7(manager: MessageManager):
     input_messages = [
         {"role": "assistant", "content": "Hi seventh!"},
         {"role": "unknown", "content": "Hello"},
@@ -307,7 +307,7 @@ def example_usage_7(manager):
         print("Error adding message:", e)
 
 
-def example_usage_8(manager):
+def example_usage_8(manager: MessageManager):
     message = SingleMessage(Role.USER, "Hello")
     print("messages in A before modification:", manager.get_messages("A"))
     print("messages in B before modification:", manager.get_messages("B"))
@@ -320,7 +320,7 @@ def example_usage_8(manager):
     print("messages in B after modification:", manager.get_messages("B"))
 
 
-def example_usage_9(manager):
+def example_usage_9(manager: MessageManager):
     input_messages = [
         {"role": Role.USER, "content": "Hello ninth"},
         {"role": Role.ASSISTANT},
@@ -332,11 +332,7 @@ def example_usage_9(manager):
 
 
 if __name__ == "__main__":
-    choice = 2
-    if choice == 1:
-        manager = MessageManager()
-    elif choice == 2:
-        manager = NewMessageManager()
+    manager = MessageManager()
 
     print("Running example usage 1")
     example_usage_1(manager)
