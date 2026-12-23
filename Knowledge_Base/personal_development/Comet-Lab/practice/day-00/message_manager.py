@@ -1,9 +1,7 @@
-
-
-class MessageManager:
+class SessionManager:
     def __init__(self):
         """
-        Initialize the MessageManager.
+        Initialize the SessionManager.
         """
         self.messages: dict[str, list] = {}
 
