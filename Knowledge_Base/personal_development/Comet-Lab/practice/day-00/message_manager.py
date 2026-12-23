@@ -86,12 +86,10 @@ class MessageManager:
         max_length = len(messages)
         if length is None:
             return messages.copy()
-        elif length <= 0:
-            raise ValueError("Length must be positive")
         elif 0 < length < max_length:
             return messages[-length:]
         else:
-            raise ValueError(f"Length cannot exceed max_length: {max_length}")
+            raise ValueError(f"Length out of range: {length}")
 
     def clear_all_messages(self, session_id: str) -> None:
         self.session_manager.delete_session(session_id)
@@ -135,8 +133,9 @@ class NewMessageManager:
             self.sessions[session_id].clear()
         elif 0 <= index < len(self.sessions[session_id]):
             del self.sessions[session_id][index]
-        return True
-        if index is not None and (index < 0 or index >= len(self.sessions[session_id])):
+            return True
+        else:
+            raise ValueError(f"Index out of range: {index}")
 
 
 def example_usage_1(manager: MessageManager):
