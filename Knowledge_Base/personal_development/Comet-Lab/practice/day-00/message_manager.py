@@ -1,6 +1,7 @@
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Literal
 
 
 class Role(StrEnum):
@@ -86,13 +87,23 @@ class MessageManager:
             ]
         self.session_manager.add_session_messages(session_id, add_messages)
 
-    def get_messages(self, session_id: str, length: int | None = None, ) -> Messages:
+    def get_messages(
+        self,
+        session_id: str,
+        length: int | None = None,
+        direction: Literal["last", "first"] = "last",
+    ) -> Messages:
         messages = self.session_manager.get_session(session_id)
         max_length = len(messages)
         if length is None:
             return messages
         elif 0 < length <= max_length:
-            return messages[-length:]
+            if direction == "last":
+                return messages[-length:]
+            elif direction == "first":
+                return messages[:length]
+            else:
+                raise ValueError(f"Invalid direction: {direction}")
         else:
             raise ValueError(f"Length out of range: {length}")
 
@@ -151,13 +162,23 @@ class NewMessageManager:
             return []
         return deepcopy(self.sessions[session_id])
 
-    def get_messages(self, session_id: str, index: int | None = None) -> Messages:
+    def get_messages(
+        self,
+        session_id: str,
+        index: int | None = None,
+        direction: Literal["last", "first"] = "last",
+    ) -> Messages:
         if session_id not in self.sessions:
             return []
         if index is None:
             return deepcopy(self.sessions[session_id])
         elif 0 <= index <= len(self.sessions[session_id]):
-            return [deepcopy(self.sessions[session_id][index:])]
+            if direction == "last":
+                return [deepcopy(self.sessions[session_id][-index:])]
+            elif direction == "first":
+                return [deepcopy(self.sessions[session_id][:index])]
+            else:
+                raise ValueError(f"Invalid direction: {direction}")
         else:
             raise ValueError(f"Index out of range: {index}")
 
