@@ -73,14 +73,17 @@ class MessageManager:
             ]
         self.session_manager.add_session_messages(session_id, message)
 
-    def get_messages(self, session_id: str, length: int = 0) -> Messages:
+    def get_messages(self, session_id: str, length: int | None = None) -> Messages:
         messages = self.session_manager.get_session(session_id)
-        if length < 0:
-            raise ValueError("Length cannot be negative")
-        if length == 0:
+        max_length = len(messages)
+        if length is None:
             return messages.copy()
-        if length > 0:
+        elif length <= 0:
+            raise ValueError("Length must be positive")
+        elif 0 < length < max_length:
             return messages[-length:]
+        else:
+            raise ValueError(f"Length cannot exceed max_length: {max_length}")
 
     def clear_all_messages(self, session_id: str) -> None:
         self.session_manager.delete_session(session_id)
