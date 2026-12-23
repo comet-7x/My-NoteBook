@@ -85,39 +85,43 @@ class MessageManager:
         self.session_manager.clear_all_sessions()
 
 
-if __name__ == "__main__":
-    manager = MessageManager()
-    sessions = {
-        "session1": [
-            SingleMessage(role="user", content="Hello"),
-            SingleMessage(role="assistant", content="Hi there!"),
-        ],
-        "session2": [
-            {"role": "user", "content": "Hello third"},
-            {"role": "assistant", "content": "Hi third!"},
-        ],
-        "session3": [
-            {"role": "user", "content": "Hello fourth"},
-            {"role": "assistant", "content": "Hi fourth!"},
-        ],
-    }
-    manager.add_message("session1", sessions["session1"])
-    manager.add_message("session2", sessions["session2"])
-    manager.add_message("session3", sessions["session3"][0])
-
-    print("get all messages\n")
+def example_usage(manager: MessageManager):
+    messages = [
+        SingleMessage(role="user", content="Hello third"),
+        SingleMessage(role="assistant", content="Hi third!"),
+    ]
+    manager.add_message("session1", messages[0])
+    manager.add_message("session1", messages[1])
     print(manager.get_messages("session1"))
-    print(manager.get_messages("session2"))
-    print(manager.get_messages("session3"))
-
-    print("\nget last 1 message from session1\n")
-    print(manager.get_messages("session1", 1))
-
-    message = manager.get_messages("session1")[0]
-
-    print(type(message))
-    print(message.content)
-
-    print("clear all messages from session1")
     manager.clear_all_messages("session1")
     print(manager.get_messages("session1"))
+
+
+def example_usage_1(manager: MessageManager):
+    messages = [
+        SingleMessage(role="user", content="Hello third"),
+        SingleMessage(role="assistant", content="Hi third!"),
+    ]
+    manager.add_message("session2", messages=messages)
+    print(manager.get_messages("session2"))
+    manager.clear_all_messages("session2")
+    print(manager.get_messages("session2"))
+
+
+def example_usage_2(manager: MessageManager):
+    messages = [
+        {"role": "user", "content": "Hello fourth"},
+        {"role": "assistant", "content": "Hi fourth!"},
+    ]
+    manager.add_message("session3", messages[0])
+    manager.add_message("session3", messages[1])
+    print(manager.get_messages("session3"))
+    manager.clear_all_messages("session3")
+    print(manager.get_messages("session3"))
+
+
+if __name__ == "__main__":
+    manager = MessageManager()
+
+    example_usage(manager)
+    example_usage_1(manager)
