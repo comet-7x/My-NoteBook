@@ -131,9 +131,9 @@ class NewMessageManager:
         copy_message = deepcopy(message)
 
         if isinstance(copy_message, dict):
-            message = SingleMessage(**message)
+            format_message = SingleMessage(**copy_message)
         if isinstance(copy_message, list):
-            message = [
+            format_message = [
                 SingleMessage(**m) if isinstance(m, dict) else m for m in copy_message
             ]
 
@@ -142,7 +142,7 @@ class NewMessageManager:
             self.create_session(session_id)
 
         self.sessions[session_id].extend(
-            copy_message if isinstance(copy_message, list) else [copy_message]
+            format_message if isinstance(format_message, list) else [format_message]
         )
 
     def delete_session(self, session_id: str) -> bool:
