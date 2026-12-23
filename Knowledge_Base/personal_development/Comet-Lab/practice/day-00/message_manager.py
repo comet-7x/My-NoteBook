@@ -102,7 +102,7 @@ def example_usage_1(manager: MessageManager):
         SingleMessage(role="user", content="Hello third"),
         SingleMessage(role="assistant", content="Hi third!"),
     ]
-    manager.add_message("session2", messages=messages)
+    manager.add_message("session2", messages)
     print(manager.get_messages("session2"))
     manager.clear_all_messages("session2")
     print(manager.get_messages("session2"))
