@@ -154,27 +154,26 @@ class NewMessageManager:
     def delete_messages(
         self,
         session_id: str,
-        index: int | None = None,
+        count: int | None = None,
         direction: Literal["last", "first"] = "last",
     ) -> int:
         if session_id not in self.sessions:
             return 0
-        if index is None:
+        if count is None:
             deleted_count = len(self.sessions[session_id])
             self.sessions[session_id].clear()
             return deleted_count
-        elif 0 < index <= len(self.sessions[session_id]):
+        elif 0 < count <= len(self.sessions[session_id]):
             if direction == "last":
-                del self.sessions[session_id][-index:]
-                return index
+                del self.sessions[session_id][-count:]
+                return count
             elif direction == "first":
-                deleted_count = index
-                del self.sessions[session_id][:index]
-                return index
+                del self.sessions[session_id][:count]
+                return count
             else:
                 raise ValueError(f"Invalid direction: {direction}")
         else:
-            raise ValueError(f"Index out of range: {index}")
+            raise ValueError(f"Delete count out of range: {count}")
 
     def update_message(
         self, session_id: str, index: int, message: SingleMessage
