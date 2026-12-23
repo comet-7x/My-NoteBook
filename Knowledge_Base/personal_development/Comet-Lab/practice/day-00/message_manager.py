@@ -1,11 +1,18 @@
 from copy import deepcopy
 from dataclasses import dataclass
-from typing import Literal
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    ASSISTANT = "assistant"
+    USER = "user"
+    SYSTEM = "system"
+    TOOL = "tool"
 
 
 @dataclass
 class SingleMessage:
-    role: Literal["assistant", "user", "system", "tool"]
+    role: Role
     content: str
 
 
@@ -95,8 +102,8 @@ class MessageManager:
 
 def example_usage_1(manager: MessageManager):
     input_messages = [
-        SingleMessage(role="user", content="Hello third"),
-        SingleMessage(role="assistant", content="Hi third!"),
+        SingleMessage(role=Role.USER, content="Hello third"),
+        SingleMessage(role=Role.ASSISTANT, content="Hi third!"),
     ]
     manager.add_message("session1", input_messages[0])
     manager.add_message("session1", input_messages[1])
@@ -107,8 +114,8 @@ def example_usage_1(manager: MessageManager):
 
 def example_usage_2(manager: MessageManager):
     input_messages = [
-        SingleMessage(role="user", content="Hello third"),
-        SingleMessage(role="assistant", content="Hi third!"),
+        SingleMessage(role=Role.USER, content="Hello third"),
+        SingleMessage(role=Role.ASSISTANT, content="Hi third!"),
     ]
     manager.add_message("session2", input_messages)
     print(manager.get_messages("session2"))
@@ -118,8 +125,8 @@ def example_usage_2(manager: MessageManager):
 
 def example_usage_3(manager: MessageManager):
     input_messages = [
-        {"role": "user", "content": "Hello fourth"},
-        {"role": "assistant", "content": "Hi fourth!"},
+        {"role": Role.USER, "content": "Hello fourth"},
+        {"role": Role.ASSISTANT, "content": "Hi fourth!"},
     ]
     manager.add_message("session3", input_messages[0])
     manager.add_message("session3", input_messages[1])
@@ -130,8 +137,8 @@ def example_usage_3(manager: MessageManager):
 
 def example_usage_4(manager: MessageManager):
     input_messages = [
-        {"role": "user", "content": "Hello fifth"},
-        {"role": "assistant", "content": "Hi fifth!"},
+        {"role": Role.USER, "content": "Hello fifth"},
+        {"role": Role.ASSISTANT, "content": "Hi fifth!"},
     ]
     manager.add_message("session4", input_messages)
     output_messages = manager.get_messages("session4")
@@ -142,8 +149,8 @@ def example_usage_4(manager: MessageManager):
 
 def example_usage_5(manager: MessageManager):
     input_messages = [
-        {"role": "user", "content": "Hello fifth"},
-        {"role": "assistant", "content": "Hi fifth!"},
+        {"role": Role.USER, "content": "Hello fifth"},
+        {"role": Role.ASSISTANT, "content": "Hi fifth!"},
     ]
     manager.add_message("session5", input_messages)
     output_messages = manager.get_messages("session5", 1)
@@ -154,8 +161,8 @@ def example_usage_5(manager: MessageManager):
 
 def example_usage_6(manager: MessageManager):
     input_messages = [
-        {"role": "user", "content": "Hello sixth"},
-        {"role": "assistant", "content": "Hi sixth!"},
+        {"role": Role.USER, "content": "Hello sixth"},
+        {"role": Role.ASSISTANT, "content": "Hi sixth!"},
     ]
     manager.add_message("session6", input_messages)
     output_messages = manager.get_messages("session6", 1)
