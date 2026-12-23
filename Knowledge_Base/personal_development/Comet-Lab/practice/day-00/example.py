@@ -94,12 +94,19 @@ def example_4():
 def example_5():
     """
     Python边界索引示例
+
+    切片 `items[start:stop]`：取 `>= start`、`< stop` 的元素；`stop` 本身不包含。
     """
     items = ["A", "B", "C"]
 
+    # 省略 `start`，默认 start = 0；stop = 0。
+    # 从下标 0 开始，到下标 0 之前 → 没有元素。输出：`[]`
     print(items[:0])
+    # `-0` 就是 `0`；省略 stop，默认一直切到末尾。等价于 `items[0:]`。
     print(items[-0:])
+    # start = 0，不写 stop，一直取到列表最后。
     print(items[0:])
+    print((-0) == 0)
 
 
 if __name__ == "__main__":

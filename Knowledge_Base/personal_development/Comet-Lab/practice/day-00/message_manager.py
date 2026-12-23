@@ -163,7 +163,7 @@ class NewMessageManager:
             deleted_count = len(self.sessions[session_id])
             self.sessions[session_id].clear()
             return deleted_count
-        elif 0 <= index <= len(self.sessions[session_id]):
+        elif 0 < index <= len(self.sessions[session_id]):
             if direction == "last":
                 del self.sessions[session_id][-index:]
                 return index
@@ -205,11 +205,11 @@ class NewMessageManager:
             return []
         if index is None:
             return deepcopy(self.sessions[session_id])
-        elif 0 <= index <= len(self.sessions[session_id]):
+        elif 0 < index <= len(self.sessions[session_id]):
             if direction == "last":
-                return [deepcopy(self.sessions[session_id][-index:])]
+                return deepcopy(self.sessions[session_id][-index:])
             elif direction == "first":
-                return [deepcopy(self.sessions[session_id][:index])]
+                return deepcopy(self.sessions[session_id][:index])
             else:
                 raise ValueError(f"Invalid direction: {direction}")
         else:
