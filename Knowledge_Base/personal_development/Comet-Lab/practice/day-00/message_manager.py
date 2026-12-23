@@ -125,3 +125,4 @@ if __name__ == "__main__":
 
     example_usage(manager)
     example_usage_1(manager)
+    example_usage_2(manager)
