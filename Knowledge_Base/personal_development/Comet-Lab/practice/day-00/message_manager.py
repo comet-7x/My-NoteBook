@@ -76,7 +76,7 @@ class MessageManager:
         messages = self.session_manager.get_session(session_id)
         if length > 0:
             return messages[-length:]
-        return messages
+        return messages.copy()
 
     def clear_all_messages(self, session_id: str) -> None:
         self.session_manager.delete_session(session_id)
@@ -129,6 +129,7 @@ def example_usage_3(manager: MessageManager):
     messages = manager.get_messages("session4")
     messages.clear()
     print(manager.get_messages("session4"))
+    print(messages)
 
 
 if __name__ == "__main__":
