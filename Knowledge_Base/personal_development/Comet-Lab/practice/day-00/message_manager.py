@@ -135,7 +135,7 @@ class NewMessageManager:
             return True
         if index is None:
             self.sessions[session_id].clear()
-        elif 0 <= index < len(self.sessions[session_id]):
+        elif 0 <= index <= len(self.sessions[session_id]):
             del self.sessions[session_id][index]
             return True
         else:
@@ -154,7 +154,7 @@ class NewMessageManager:
             return []
         if index is None:
             return deepcopy(self.sessions[session_id])
-        elif 0 <= index < len(self.sessions[session_id]):
+        elif 0 <= index <= len(self.sessions[session_id]):
             return [deepcopy(self.sessions[session_id][index])]
         else:
             raise ValueError(f"Index out of range: {index}")
@@ -254,6 +254,19 @@ def example_usage_7(manager: MessageManager):
         print("Error adding message:", e)
 
 
+def example_usage_8(manager: MessageManager):
+    message = SingleMessage(Role.USER, "Hello")
+    print("messages in A before modification:", manager.get_messages("A"))
+    print("messages in B before modification:", manager.get_messages("B"))
+
+    manager.add_message("A", message)
+    manager.add_message("B", message)
+
+    message.content = "从外部修改了"
+    print("messages in A after modification:", manager.get_messages("A"))
+    print("messages in B after modification:", manager.get_messages("B"))
+
+
 if __name__ == "__main__":
     manager = MessageManager()
 
@@ -271,3 +284,5 @@ if __name__ == "__main__":
     example_usage_6(manager)
     print("Running example usage 7")
     example_usage_7(manager)
+    print("Running example usage 8")
+    example_usage_8(manager)
