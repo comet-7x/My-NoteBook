@@ -1,5 +1,6 @@
 Message = list
 
+
 class SessionManager:
     def __init__(self):
         """
@@ -15,16 +16,11 @@ class SessionManager:
             self.sessions[session_id] = Message()
         self.sessions[session_id].append(message)
 
-    def list_sessions(self) -> dict[str, Message]:
+    def list_sessions(self) -> dict[str]:
         """
         List all sessions.
         """
-        # Implementation for listing sessions
-        for session_id, sessions in self.sessions.items():
-            print(f"sessions for ID {session_id}:")
-            for msg in sessions:
-                print(f"- {msg}")
-        return self.sessions
+        return list(self.sessions.keys())
 
     def get_session(self, session_id) -> Message:
         """
@@ -51,5 +47,3 @@ class SessionManager:
 class MessageManager:
     def __init__(self):
         self.session_manager = SessionManager()
-
-    
