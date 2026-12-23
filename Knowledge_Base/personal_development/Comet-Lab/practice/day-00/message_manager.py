@@ -8,7 +8,7 @@ class MessageRole(StrEnum):
     Tool = "tool"
 
 
-Message = list
+Message = list[dict[MessageRole, str]]
 
 
 class SessionManager:
