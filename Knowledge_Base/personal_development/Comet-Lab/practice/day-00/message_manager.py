@@ -130,14 +130,18 @@ class NewMessageManager:
 
     def add_messagess(self, session_id: str, message: SingleMessage | Messages) -> bool:
         copy_message = deepcopy(message)
-        if session_id not in self.sessions:
-            self.create_session(session_id)
+
         if isinstance(copy_message, dict):
             message = SingleMessage(**message)
         if isinstance(copy_message, list):
             message = [
                 SingleMessage(**m) if isinstance(m, dict) else m for m in copy_message
             ]
+
+        # 判断会话是否存在需要放在消息标准化处理之后，防止在消息标准化过程中失败，导致创建空会话
+        if session_id not in self.sessions:
+            self.create_session(session_id)
+
         self.sessions[session_id].extend(
             copy_message if isinstance(copy_message, list) else [copy_message]
         )
@@ -295,6 +299,17 @@ def example_usage_8(manager: MessageManager):
     print("messages in B after modification:", manager.get_messages("B"))
 
 
+def example_usage_9(manager: MessageManager):
+    input_messages = [
+        {"role": Role.USER, "content": "Hello ninth"},
+        {"role": Role.ASSISTANT},
+    ]
+    try:
+        manager.add_messages("session9", input_messages)
+    except TypeError as e:
+        print("Error adding message:", e)
+
+
 if __name__ == "__main__":
     manager = MessageManager()
 
@@ -314,3 +329,5 @@ if __name__ == "__main__":
     example_usage_7(manager)
     print("Running example usage 8")
     example_usage_8(manager)
+    print("Running example usage 9")
+    example_usage_9(manager)
