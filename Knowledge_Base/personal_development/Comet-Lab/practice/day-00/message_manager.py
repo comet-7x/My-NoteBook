@@ -185,7 +185,7 @@ class NewMessageManager:
         if 0 <= index < len(self.sessions[session_id]):
             old_message = self.sessions[session_id][index]
             if old_message == message:
-                return old_message
+                return deepcopy(old_message)
             # 旧版做法
             # copy_message = deepcopy(message)
             # self.sessions[session_id][index] = copy_message
