@@ -15,6 +15,10 @@ class SingleMessage:
     role: Role
     content: str
 
+    def __post_init__(self):
+        if not isinstance(self.role, Role):
+            self.role = Role(self.role)
+
 
 Messages = list[SingleMessage]
 
@@ -244,9 +248,10 @@ def example_usage_7(manager: MessageManager):
         {"role": "assistant", "content": "Hi seventh!"},
         {"role": "unknown", "content": "Hello"},
     ]
-    manager.add_message("session7", input_messages)
-    output_messages = manager.get_messages("session7", 1)
-    print("output messages:", output_messages)
+    try:
+        manager.add_message("session7", input_messages)
+    except ValueError as e:
+        print("Error adding message:", e)
 
 
 if __name__ == "__main__":
