@@ -1,4 +1,7 @@
-
+Assistant = "assistant"
+User = "user"
+System = "system"
+MessageRole = Assistant | User | System
 
 
 Message = list
