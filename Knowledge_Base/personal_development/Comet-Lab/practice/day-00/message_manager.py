@@ -79,7 +79,7 @@ class MessageManager:
         if length == 0:
             return messages.copy()
         if length > 0:
-            return messages[-length:]
+            return messages[-length:].copy()
 
     def clear_all_messages(self, session_id: str) -> None:
         self.session_manager.delete_session(session_id)
