@@ -131,35 +131,33 @@ def example_usage_4(manager: MessageManager):
     manager.add_message("session4", input_messages)
     output_messages = manager.get_messages("session4")
     output_messages.clear()
-    print(manager.get_messages("session4"))
-    print(messages)
+    print("output_messages:", output_messages)
+    print("messages after clear:", manager.get_messages("session4"))
 
 
 def example_usage_5(manager: MessageManager):
-    messages = [
+    input_messages = [
         {"role": "user", "content": "Hello fifth"},
         {"role": "assistant", "content": "Hi fifth!"},
     ]
-    manager.add_message("session5", messages)
-    messages = manager.get_messages("session5", 1)
-    messages.clear()
-    print(manager.get_messages("session5"))
-    print(messages)
+    manager.add_message("session5", input_messages)
+    output_messages = manager.get_messages("session5", 1)
+    output_messages.clear()
+    print("output_messages:", output_messages)
+    print("messages after clear:", manager.get_messages("session5"))
 
 
 def example_usage_6(manager: MessageManager):
-    messages = [
+    input_messages = [
         {"role": "user", "content": "Hello sixth"},
         {"role": "assistant", "content": "Hi sixth!"},
     ]
-    manager.add_message("session6", messages)
-    messages = manager.get_messages("session6", 1)
-    print(messages)
-    messages[0].content = "被外部修改了"
-    print(messages)
-    messages.clear()
-    print(manager.get_messages("session6"))
-    print(messages)
+    manager.add_message("session6", input_messages)
+    output_messages = manager.get_messages("session6", 1)
+    print(output_messages)
+    output_messages[0].content = "被外部修改了"
+    print("messages after modification:", manager.get_messages("session6"))
+    print("output messages:", output_messages)
 
 
 if __name__ == "__main__":
