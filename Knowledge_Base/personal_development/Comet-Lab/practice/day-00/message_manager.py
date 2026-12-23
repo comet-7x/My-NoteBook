@@ -151,14 +151,39 @@ class NewMessageManager:
             return True
         return False
 
-    def delete_messages(self, session_id: str, index: int | None = None) -> bool:
+    def delete_messages(
+        self,
+        session_id: str,
+        index: int | None = None,
+        direction: Literal["last", "first"] = "last",
+    ) -> int:
         if session_id not in self.sessions:
-            return True
+            return 0
         if index is None:
+            deleted_count = len(self.sessions[session_id])
             self.sessions[session_id].clear()
+            return deleted_count
         elif 0 <= index <= len(self.sessions[session_id]):
-            del self.sessions[session_id][index]
-            return True
+            if direction == "last":
+                del self.sessions[session_id][-index:]
+                return index
+            elif direction == "first":
+                deleted_count = index
+                del self.sessions[session_id][:index]
+                return index
+            else:
+                raise ValueError(f"Invalid direction: {direction}")
+        else:
+            raise ValueError(f"Index out of range: {index}")
+
+    def update_message(
+        self, session_id: str, index: int, message: SingleMessage
+    ) -> SingleMessage | None:
+        if session_id not in self.sessions:
+            return None
+        if 0 <= index < len(self.sessions[session_id]):
+            self.sessions[session_id][index] = deepcopy(message)
+            return message
         else:
             raise ValueError(f"Index out of range: {index}")
 
@@ -187,17 +212,6 @@ class NewMessageManager:
                 return [deepcopy(self.sessions[session_id][:index])]
             else:
                 raise ValueError(f"Invalid direction: {direction}")
-        else:
-            raise ValueError(f"Index out of range: {index}")
-
-    def update_message(
-        self, session_id: str, index: int, message: SingleMessage
-    ) -> bool:
-        if session_id not in self.sessions:
-            return False
-        if 0 <= index < len(self.sessions[session_id]):
-            self.sessions[session_id][index] = deepcopy(message)
-            return True
         else:
             raise ValueError(f"Index out of range: {index}")
 
