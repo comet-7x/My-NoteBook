@@ -135,6 +135,18 @@ def example_usage_3(manager: MessageManager):
     print(messages)
 
 
+def example_usage_4(manager: MessageManager):
+    messages = [
+        {"role": "user", "content": "Hello fifth"},
+        {"role": "assistant", "content": "Hi fifth!"},
+    ]
+    manager.add_message("session5", messages)
+    messages = manager.get_messages("session5", 1)
+    messages.clear()
+    print(manager.get_messages("session5"))
+    print(messages)
+
+
 if __name__ == "__main__":
     manager = MessageManager()
 
