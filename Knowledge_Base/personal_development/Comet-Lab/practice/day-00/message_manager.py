@@ -199,7 +199,7 @@ class NewMessageManager:
             attrs["message_id"] = old_message.message_id
             new_message = SingleMessage(**attrs)
             self.sessions[session_id][index] = new_message
-            return new_message
+            return deepcopy(new_message)
         else:
             raise ValueError(f"Index out of range: {index}")
 
