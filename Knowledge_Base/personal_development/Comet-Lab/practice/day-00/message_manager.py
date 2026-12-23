@@ -88,7 +88,9 @@ if __name__ == "__main__":
     }
     manager.add_message("session1", sessions["session1"])
     manager.add_message("session2", sessions["session2"])
+    print("get all messages")
     print(manager.get_messages("session1"))
     print(manager.get_messages("session2"))
 
-    
+    print("get last 1 message from session1")
+    print(manager.get_messages("session1", 1))
