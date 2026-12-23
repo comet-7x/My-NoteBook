@@ -83,12 +83,12 @@ if __name__ == "__main__":
     manager = MessageManager()
     sessions = {
         "session1": [
-            {"role": "user"},
-            {"role": "assistant", "content": "Hi there!"},
+            SingleMessage(role="user", content="Hello"),
+            SingleMessage(role="assistant", content="Hi there!"),
         ],
         "session2": [
-            {"role": "user", "content": "Hello again"},
-            {"role": "assistant", "content": "Hi again!"},
+            SingleMessage(role="user", content="Hello again"),
+            SingleMessage(role="assistant", content="Hi again!"),
         ],
     }
     manager.add_message("session1", sessions["session1"])
@@ -99,6 +99,11 @@ if __name__ == "__main__":
 
     print("get last 1 message from session1")
     print(manager.get_messages("session1", 1))
+
+    message = manager.get_messages("session1")[0]
+
+    print(type(message))
+    print(message.content)
 
     print("clear all messages from session1")
     manager.clear_all_messages("session1")
