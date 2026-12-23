@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Literal
 
@@ -39,12 +40,12 @@ class SessionManager:
 
     def get_session(self, session_id: str) -> Messages:
         """
-        Get sessions for a specific session ID.
+        Get a deep copy of the messages for a specific session ID.
         """
         if session_id not in self.sessions:
             return []
         session_messages = self.sessions.get(session_id, [])
-        return session_messages.copy()
+        return deepcopy(session_messages)
 
     def clear_all_sessions(self) -> None:
         """
