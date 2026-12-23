@@ -88,54 +88,54 @@ class MessageManager:
         self.session_manager.clear_all_sessions()
 
 
-def example_usage(manager: MessageManager):
-    messages = [
+def example_usage_1(manager: MessageManager):
+    input_messages = [
         SingleMessage(role="user", content="Hello third"),
         SingleMessage(role="assistant", content="Hi third!"),
     ]
-    manager.add_message("session1", messages[0])
-    manager.add_message("session1", messages[1])
+    manager.add_message("session1", input_messages[0])
+    manager.add_message("session1", input_messages[1])
     print(manager.get_messages("session1"))
     manager.clear_all_messages("session1")
     print(manager.get_messages("session1"))
 
 
-def example_usage_1(manager: MessageManager):
-    messages = [
+def example_usage_2(manager: MessageManager):
+    input_messages = [
         SingleMessage(role="user", content="Hello third"),
         SingleMessage(role="assistant", content="Hi third!"),
     ]
-    manager.add_message("session2", messages)
+    manager.add_message("session2", input_messages)
     print(manager.get_messages("session2"))
     manager.clear_all_messages("session2")
     print(manager.get_messages("session2"))
 
 
-def example_usage_2(manager: MessageManager):
-    messages = [
+def example_usage_3(manager: MessageManager):
+    input_messages = [
         {"role": "user", "content": "Hello fourth"},
         {"role": "assistant", "content": "Hi fourth!"},
     ]
-    manager.add_message("session3", messages[0])
-    manager.add_message("session3", messages[1])
+    manager.add_message("session3", input_messages[0])
+    manager.add_message("session3", input_messages[1])
     print(manager.get_messages("session3"))
     manager.clear_all_messages("session3")
     print(manager.get_messages("session3"))
 
 
-def example_usage_3(manager: MessageManager):
-    messages = [
+def example_usage_4(manager: MessageManager):
+    input_messages = [
         {"role": "user", "content": "Hello fifth"},
         {"role": "assistant", "content": "Hi fifth!"},
     ]
-    manager.add_message("session4", messages)
-    messages = manager.get_messages("session4")
-    messages.clear()
+    manager.add_message("session4", input_messages)
+    output_messages = manager.get_messages("session4")
+    output_messages.clear()
     print(manager.get_messages("session4"))
     print(messages)
 
 
-def example_usage_4(manager: MessageManager):
+def example_usage_5(manager: MessageManager):
     messages = [
         {"role": "user", "content": "Hello fifth"},
         {"role": "assistant", "content": "Hi fifth!"},
@@ -147,13 +147,14 @@ def example_usage_4(manager: MessageManager):
     print(messages)
 
 
-def example_usage_5(manager: MessageManager):
+def example_usage_6(manager: MessageManager):
     messages = [
         {"role": "user", "content": "Hello sixth"},
         {"role": "assistant", "content": "Hi sixth!"},
     ]
     manager.add_message("session6", messages)
     messages = manager.get_messages("session6", 1)
+    print(messages)
     messages[0].content = "被外部修改了"
     print(messages)
     messages.clear()
@@ -164,8 +165,6 @@ def example_usage_5(manager: MessageManager):
 if __name__ == "__main__":
     manager = MessageManager()
 
-    print("Running example usage 0")
-    example_usage(manager)
     print("Running example usage 1")
     example_usage_1(manager)
     print("Running example usage 2")
@@ -176,3 +175,5 @@ if __name__ == "__main__":
     example_usage_4(manager)
     print("Running example usage 5")
     example_usage_5(manager)
+    print("Running example usage 6")
+    example_usage_6(manager)
