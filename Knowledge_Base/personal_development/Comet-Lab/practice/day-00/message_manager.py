@@ -1,46 +1,48 @@
+Message
+
 class SessionManager:
     def __init__(self):
         """
         Initialize the SessionManager.
         """
-        self.messages: dict[str, list] = {}
+        self.sessions: dict[str, list] = {}
 
     def add_message(self, session_id, message) -> None:
         """
         Add a message to the list.
         """
-        if session_id not in self.messages:
-            self.messages[session_id] = []
-        self.messages[session_id].append(message)
+        if session_id not in self.sessions:
+            self.sessions[session_id] = []
+        self.sessions[session_id].append(message)
 
-    def list_messages(self) -> dict[str, list]:
+    def list_sessions(self) -> dict[str, list]:
         """
-        List all messages.
+        List all sessions.
         """
-        # Implementation for listing messages
-        for session_id, messages in self.messages.items():
-            print(f"Messages for ID {session_id}:")
-            for msg in messages:
+        # Implementation for listing sessions
+        for session_id, sessions in self.sessions.items():
+            print(f"sessions for ID {session_id}:")
+            for msg in sessions:
                 print(f"- {msg}")
-        return self.messages
+        return self.sessions
 
-    def get_messages(self, session_id) -> list:
+    def get_sessions(self, session_id) -> list:
         """
-        Get messages for a specific session ID.
+        Get sessions for a specific session ID.
         """
-        if session_id not in self.messages:
+        if session_id not in self.sessions:
             return []
-        return self.messages.get(session_id, [])
+        return self.sessions.get(session_id, [])
 
-    def clear_all_messages(self) -> None:
+    def clear_all_sessions(self) -> None:
         """
-        Clear all messages.
+        Clear all sessions.
         """
-        self.messages.clear()
+        self.sessions.clear()
 
-    def delete_messages(self, session_id) -> None:
+    def delete_sessions(self, session_id) -> None:
         """
-        Delete all messages for a specific session ID.
+        Delete all sessions for a specific session ID.
         """
-        if session_id in self.messages:
-            del self.messages[session_id]
+        if session_id in self.sessions:
+            del self.sessions[session_id]
