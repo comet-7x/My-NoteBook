@@ -46,3 +46,10 @@ class SessionManager:
         """
         if session_id in self.sessions:
             del self.sessions[session_id]
+
+
+class MessageManager:
+    def __init__(self):
+        self.session_manager = SessionManager()
+
+    
