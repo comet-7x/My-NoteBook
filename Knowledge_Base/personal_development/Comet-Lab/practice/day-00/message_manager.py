@@ -26,7 +26,7 @@ class SessionManager:
                 print(f"- {msg}")
         return self.sessions
 
-    def get_sessions(self, session_id) -> Message:
+    def get_session(self, session_id) -> Message:
         """
         Get sessions for a specific session ID.
         """
@@ -40,7 +40,7 @@ class SessionManager:
         """
         self.sessions.clear()
 
-    def delete_sessions(self, session_id) -> None:
+    def delete_session(self, session_id) -> None:
         """
         Delete all sessions for a specific session ID.
         """
