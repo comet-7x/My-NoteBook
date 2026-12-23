@@ -206,11 +206,6 @@ class NewMessageManager:
     def list_sessions(self) -> list[str]:
         return list(self.sessions.keys())
 
-    def list_messages(self, session_id: str) -> Messages:
-        if session_id not in self.sessions:
-            return []
-        return deepcopy(self.sessions[session_id])
-
     def get_messages(
         self,
         session_id: str,
@@ -339,8 +334,19 @@ def example_usage_9(manager: MessageManager):
         print("Error adding message:", e)
 
 
+def example_usage_10(manager: NewMessageManager):
+    input_messages = [
+        {"role": Role.USER, "content": "Hello tenth"},
+        {"role": Role.ASSISTANT, "content": "Hi tenth!"},
+    ]
+    manager.add_messages("session10", input_messages)
+    print(manager.delete_messages("session10", 0))
+    print(manager.get_messages("session10"))
+
+
 if __name__ == "__main__":
     manager = MessageManager()
+    new_manager = MessageManager()
 
     print("Running example usage 1")
     example_usage_1(manager)
@@ -360,3 +366,5 @@ if __name__ == "__main__":
     example_usage_8(manager)
     print("Running example usage 9")
     example_usage_9(manager)
+    print("Running example usage 10")
+    example_usage_10(new_manager)
