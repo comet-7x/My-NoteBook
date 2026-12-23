@@ -90,6 +90,14 @@ if __name__ == "__main__":
             SingleMessage(role="user", content="Hello again"),
             SingleMessage(role="assistant", content="Hi again!"),
         ],
+        "session3": [
+            {"role": "user", "content": "Hello third"},
+            {"role": "assistant", "content": "Hi third!"},
+        ],
+        "session4": [
+            {"role": "user", "content": "Hello fourth"},
+            {"role": "assistant", "content": "Hi fourth!"},
+        ]
     }
     manager.add_message("session1", sessions["session1"])
     manager.add_message("session2", sessions["session2"])
