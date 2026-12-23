@@ -89,25 +89,21 @@ if __name__ == "__main__":
             SingleMessage(role="assistant", content="Hi there!"),
         ],
         "session2": [
-            SingleMessage(role="user", content="Hello again"),
-            SingleMessage(role="assistant", content="Hi again!"),
-        ],
-        "session3": [
             {"role": "user", "content": "Hello third"},
             {"role": "assistant", "content": "Hi third!"},
         ],
-        "session4": [
-            {"role": "user", "content": "Hello fourth"},
-            {"role": "assistant", "content": "Hi fourth!"},
-        ],
+        # "session4": [
+        #     {"role": "user", "content": "Hello fourth"},
+        #     {"role": "assistant", "content": "Hi fourth!"},
+        # ],
     }
     manager.add_message("session1", sessions["session1"])
     manager.add_message("session2", sessions["session2"])
-    print("get all messages")
+    print("get all messages\n")
     print(manager.get_messages("session1"))
     print(manager.get_messages("session2"))
 
-    print("get last 1 message from session1")
+    print("\nget last 1 message from session1")
     print(manager.get_messages("session1", 1))
 
     message = manager.get_messages("session1")[0]
