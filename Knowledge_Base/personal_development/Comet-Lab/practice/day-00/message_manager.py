@@ -1,17 +1,10 @@
 from dataclasses import dataclass
-from enum import StrEnum
-
-
-class MessageRole(StrEnum):
-    Assistant = "assistant"
-    User = "user"
-    System = "system"
-    Tool = "tool"
+from typing import Literal
 
 
 @dataclass
 class SingleMessage:
-    role: MessageRole
+    role: Literal["assistant", "user", "system", "tool"]
     content: str
 
 
@@ -25,7 +18,9 @@ class SessionManager:
         """
         self.sessions: dict[str, Messages] = {}
 
-    def add_session_message(self, session_id: str, messages: SingleMessage | Messages) -> None:
+    def add_session_message(
+        self, session_id: str, messages: SingleMessage | Messages
+    ) -> None:
         """
         Add a message to the session.
         """
@@ -42,7 +37,7 @@ class SessionManager:
         """
         return list(self.sessions.keys())
 
-    def get_session(self, session_id: str) -> Message:
+    def get_session(self, session_id: str) -> Messages:
         """
         Get sessions for a specific session ID.
         """
@@ -68,10 +63,10 @@ class MessageManager:
     def __init__(self):
         self.session_manager = SessionManager()
 
-    def add_message(self, session_id: str, message: Message) -> None:
+    def add_message(self, session_id: str, message: SingleMessage | Messages) -> None:
         self.session_manager.add_session_message(session_id, message)
 
-    def get_messages(self, session_id: str, length: int = 0) -> Message:
+    def get_messages(self, session_id: str, length: int = 0) -> Messages:
         messages = self.session_manager.get_session(session_id)
         if length > 0:
             return messages[-length:]
@@ -87,10 +82,13 @@ class MessageManager:
 if __name__ == "__main__":
     manager = MessageManager()
     sessions = {
-        "session1": [{MessageRole.User: "Hello"}, {MessageRole.Assistant: "Hi there!"}],
+        "session1": [
+            {"role": "user"},
+            {"role": "assistant", "content": "Hi there!"},
+        ],
         "session2": [
-            {MessageRole.User: "Hello again"},
-            {MessageRole.Assistant: "Hi again!"},
+            {"role": "user", "content": "Hello again"},
+            {"role": "assistant", "content": "Hi again!"},
         ],
     }
     manager.add_message("session1", sessions["session1"])
@@ -101,3 +99,7 @@ if __name__ == "__main__":
 
     print("get last 1 message from session1")
     print(manager.get_messages("session1", 1))
+
+    print("clear all messages from session1")
+    manager.clear_all_messages("session1")
+    print(manager.get_messages("session1"))
