@@ -1,7 +1,11 @@
-Assistant = "assistant"
-User = "user"
-System = "system"
-MessageRole = Assistant | User | System
+from enum import StrEnum
+
+
+class MessageRole(StrEnum):
+    Assistant = "assistant"
+    User = "user"
+    System = "system"
+    Tool = "tool"
 
 
 Message = list
