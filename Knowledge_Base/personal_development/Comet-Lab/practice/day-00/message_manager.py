@@ -43,7 +43,8 @@ class SessionManager:
         """
         if session_id not in self.sessions:
             return []
-        return self.sessions.get(session_id, [])
+        session_messages = self.sessions.get(session_id, [])
+        return session_messages.copy()
 
     def clear_all_sessions(self) -> None:
         """
@@ -79,7 +80,7 @@ class MessageManager:
         if length == 0:
             return messages.copy()
         if length > 0:
-            return messages[-length:].copy()
+            return messages[-length:]
 
     def clear_all_messages(self, session_id: str) -> None:
         self.session_manager.delete_session(session_id)
@@ -154,7 +155,7 @@ def example_usage_6(manager: MessageManager):
     ]
     manager.add_message("session6", input_messages)
     output_messages = manager.get_messages("session6", 1)
-    print(output_messages)
+    print("output messages before modification:", output_messages)
     output_messages[0].content = "被外部修改了"
     print("messages after modification:", manager.get_messages("session6"))
     print("output messages:", output_messages)
