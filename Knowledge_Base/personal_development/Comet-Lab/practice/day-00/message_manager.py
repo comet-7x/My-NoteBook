@@ -1,3 +1,5 @@
+
+
 class MessageManager:
     def __init__(self):
         """
@@ -24,6 +26,14 @@ class MessageManager:
                 print(f"- {msg}")
         return self.messages
 
+    def get_messages(self, session_id) -> list:
+        """
+        Get messages for a specific session ID.
+        """
+        if session_id not in self.messages:
+            return []
+        return self.messages.get(session_id, [])
+
     def clear_all_messages(self) -> None:
         """
         Clear all messages.
@@ -36,11 +46,3 @@ class MessageManager:
         """
         if session_id in self.messages:
             del self.messages[session_id]
-
-    def get_messages(self, session_id) -> list:
-        """
-        Get messages for a specific session ID.
-        """
-        if session_id not in self.messages:
-            return []
-        return self.messages.get(session_id, [])
