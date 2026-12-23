@@ -18,11 +18,11 @@ class SessionManager:
         """
         self.sessions: dict[str, Messages] = {}
 
-    def add_session_message(
+    def add_session_messages(
         self, session_id: str, messages: SingleMessage | Messages
     ) -> None:
         """
-        Add a message to the session.
+        Add messages to the session.
         """
         if session_id not in self.sessions:
             self.sessions[session_id] = []
@@ -64,7 +64,9 @@ class MessageManager:
         self.session_manager = SessionManager()
 
     def add_message(self, session_id: str, message: SingleMessage | Messages) -> None:
-        self.session_manager.add_session_message(session_id, message)
+        if isinstance(message, dict):
+            message = SingleMessage(**message)
+        self.session_manager.add_session_messages(session_id, message)
 
     def get_messages(self, session_id: str, length: int = 0) -> Messages:
         messages = self.session_manager.get_session(session_id)
@@ -97,7 +99,7 @@ if __name__ == "__main__":
         "session4": [
             {"role": "user", "content": "Hello fourth"},
             {"role": "assistant", "content": "Hi fourth!"},
-        ]
+        ],
     }
     manager.add_message("session1", sessions["session1"])
     manager.add_message("session2", sessions["session2"])
