@@ -8,6 +8,8 @@ class MessageRole(StrEnum):
     Tool = "tool"
 
 
+
+
 Message = list[dict[MessageRole, str]]
 
 
