@@ -131,8 +131,8 @@ class NewMessageManager:
         copy_message = deepcopy(message)
 
         if isinstance(copy_message, dict):
-            format_message = SingleMessage(**copy_message)
-        if isinstance(copy_message, list):
+            format_message = [SingleMessage(**copy_message)]
+        elif isinstance(copy_message, list):
             format_message = [
                 SingleMessage(**m) if isinstance(m, dict) else m for m in copy_message
             ]
