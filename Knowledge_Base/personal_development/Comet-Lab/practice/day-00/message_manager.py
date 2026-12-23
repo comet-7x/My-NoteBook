@@ -123,12 +123,11 @@ class NewMessageManager:
     def __init__(self):
         self.sessions: dict[str, Messages] = {}
 
-    def create_session(self, session_id: str) -> bool:
+    def create_session(self, session_id: str) -> None:
         if session_id not in self.sessions:
             self.sessions[session_id] = []
-        return True
 
-    def add_messagess(self, session_id: str, message: SingleMessage | Messages) -> bool:
+    def add_messagess(self, session_id: str, message: SingleMessage | Messages) -> None:
         copy_message = deepcopy(message)
 
         if isinstance(copy_message, dict):
@@ -145,12 +144,12 @@ class NewMessageManager:
         self.sessions[session_id].extend(
             copy_message if isinstance(copy_message, list) else [copy_message]
         )
-        return True
 
     def delete_session(self, session_id: str) -> bool:
         if session_id in self.sessions:
             del self.sessions[session_id]
-        return True
+            return True
+        return False
 
     def delete_messages(self, session_id: str, index: int | None = None) -> bool:
         if session_id not in self.sessions:
