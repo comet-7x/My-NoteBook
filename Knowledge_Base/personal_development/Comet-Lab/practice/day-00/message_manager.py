@@ -86,7 +86,7 @@ class MessageManager:
             ]
         self.session_manager.add_session_messages(session_id, add_messages)
 
-    def get_messages(self, session_id: str, length: int | None = None) -> Messages:
+    def get_messages(self, session_id: str, length: int | None = None, ) -> Messages:
         messages = self.session_manager.get_session(session_id)
         max_length = len(messages)
         if length is None:
