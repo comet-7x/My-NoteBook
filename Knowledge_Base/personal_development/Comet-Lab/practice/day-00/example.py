@@ -47,6 +47,7 @@ def example_2():
 
 def example_3():
     """
+    浅拷贝示例
     a → 列表对象 (id: 4305822080)
           [0] ──→ 字典D
           [1] ──→ 字典E
@@ -56,7 +57,6 @@ def example_3():
           [1] ──→ 字典E
 
     """
-    # 浅拷贝示例
     a = [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "ok"}]
     b = a.copy()
     print(a == b)
@@ -70,6 +70,14 @@ def example_3():
 def example_4():
     """
     深拷贝示例
+    a → 列表对象 (id: 4305822080)
+              [0] ──→ 字典D
+              [1] ──→ 字典E
+
+    b → 列表对象 (id: 4390083840)
+            [0] ──→ 字典F
+            [1] ──→ 字典G
+
     """
     import copy
 

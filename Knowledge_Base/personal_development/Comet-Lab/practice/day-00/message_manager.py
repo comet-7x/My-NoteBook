@@ -1,3 +1,4 @@
+import uuid
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import StrEnum
@@ -16,9 +17,13 @@ class SingleMessage:
     role: Role
     content: str
 
+    message_id: str | None = None
+
     def __post_init__(self):
         if not isinstance(self.role, Role):
             self.role = Role(self.role)
+        if not self.message_id:
+            self.message_id = uuid.uuid4().hex
 
 
 Messages = list[SingleMessage]
