@@ -155,6 +155,7 @@ def example_usage_5(manager: MessageManager):
     manager.add_message("session6", messages)
     messages = manager.get_messages("session6", 1)
     messages[0].content = "被外部修改了"
+    print(messages)
     messages.clear()
     print(manager.get_messages("session6"))
     print(messages)
@@ -173,3 +174,5 @@ if __name__ == "__main__":
     example_usage_3(manager)
     print("Running example usage 4")
     example_usage_4(manager)
+    print("Running example usage 5")
+    example_usage_5(manager)
