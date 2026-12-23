@@ -10,3 +10,42 @@
 *.docx
 *.xlsx
 *.pptx
+
+# OS
+.DS_Store
+
+# Python 虚拟环境
+.venv/
+venv/
+.conda/
+
+# Python 字节码与包缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+Knowledge_Base/personal_development/Comet-Lab/practice/**/build/
+Knowledge_Base/personal_development/Comet-Lab/practice/**/dist/
+
+# 测试、检查与 Notebook 缓存
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+
+# 本地环境变量与密钥（保留示例文件）
+.env
+.env.*
+!.env.example
+
+# 编辑器与临时文件
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.log
