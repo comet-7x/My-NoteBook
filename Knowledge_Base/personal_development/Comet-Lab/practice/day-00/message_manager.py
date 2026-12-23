@@ -166,8 +166,6 @@ class NewMessageManager:
         else:
             raise ValueError(f"Index out of range: {index}")
 
-    
-
 
 def example_usage_1(manager: MessageManager):
     input_messages = [
@@ -241,6 +239,16 @@ def example_usage_6(manager: MessageManager):
     print("output messages:", output_messages)
 
 
+def example_usage_7(manager: MessageManager):
+    input_messages = [
+        {"role": "assistant", "content": "Hi seventh!"},
+        {"role": "unknown", "content": "Hello"},
+    ]
+    manager.add_message("session7", input_messages)
+    output_messages = manager.get_messages("session7", 1)
+    print("output messages:", output_messages)
+
+
 if __name__ == "__main__":
     manager = MessageManager()
 
@@ -256,3 +264,5 @@ if __name__ == "__main__":
     example_usage_5(manager)
     print("Running example usage 6")
     example_usage_6(manager)
+    print("Running example usage 7")
+    example_usage_7(manager)
