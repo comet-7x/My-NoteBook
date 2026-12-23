@@ -342,11 +342,13 @@ def example_usage_10(manager: NewMessageManager):
     manager.add_messages("session10", input_messages)
     print(manager.delete_messages("session10", 0))
     print(manager.get_messages("session10"))
+    assert manager.get_messages("session10") == []
+    assert len(manager.get_messages("session10")) == 2
 
 
 if __name__ == "__main__":
     manager = MessageManager()
-    new_manager = MessageManager()
+    new_manager = NewMessageManager()
 
     print("Running example usage 1")
     example_usage_1(manager)
