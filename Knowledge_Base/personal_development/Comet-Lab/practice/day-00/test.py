@@ -1,28 +1,44 @@
-# 准备两条消息字典
-m1 = {"role": "user", "content": "hi"}
-m2 = {"role": "assistant", "content": "ok"}
+def example_1():
+    # 准备两条消息字典
+    m1 = {"role": "user", "content": "hi"}
+    m2 = {"role": "assistant", "content": "ok"}
 
-# 1. append 接收列表 [m1, m2]
-lst1 = []
-lst1.append([m1, m2])
-print("1. append([m1, m2]) →", lst1)
+    # 1. append 接收列表 [m1, m2]
+    lst1 = []
+    lst1.append([m1, m2])
+    print("1. append([m1, m2]) →", lst1)
 
-# 2. extend 接收列表 [m1, m2]
-lst2 = []
-lst2.extend([m1, m2])
-print("2. extend([m1, m2]) →", lst2)
+    # 2. extend 接收列表 [m1, m2]
+    lst2 = []
+    lst2.extend([m1, m2])
+    print("2. extend([m1, m2]) →", lst2)
 
-# 3. append 接收单条消息字典
-lst3 = []
-lst3.append({"role": "user"})
-print("3. append({'role': 'user'}) →", lst3)
+    # 3. append 接收单条消息字典
+    lst3 = []
+    lst3.append({"role": "user"})
+    print("3. append({'role': 'user'}) →", lst3)
 
-# 4. extend 接收单条消息字典
-lst4 = []
-lst4.extend({"role": "user"})
-print("4. extend({'role': 'user'}) →", lst4)
+    # 4. extend 接收单条消息字典
+    lst4 = []
+    lst4.extend({"role": "user"})
+    print("4. extend({'role': 'user'}) →", lst4)
 
-# 5. extend 接收字符串 "Hello"
-lst5 = []
-lst5.extend("Hello")
-print("5. extend('Hello') →", lst5)
+    # 5. extend 接收字符串 "Hello"
+    lst5 = []
+    lst5.extend("Hello")
+    print("5. extend('Hello') →", lst5)
+
+
+def example_2():
+    a = [1, 2, 3]
+    b = a
+    b.append(4)
+    print(a)
+    print(id(a))
+    print(id(b))
+    print(a is b)
+
+
+if __name__ == "__main__":
+    # example_1()
+    example_2()
