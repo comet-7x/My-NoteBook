@@ -100,6 +100,45 @@ class MessageManager:
         self.session_manager.clear_all_sessions()
 
 
+class NewMessageManager:
+    def __init__(self):
+        self.sessions: dict[str, Messages] = {}
+
+    def create_session(self, session_id: str) -> bool:
+        if session_id not in self.sessions:
+            self.sessions[session_id] = []
+        return True
+
+    def add_messages(self, session_id: str, message: SingleMessage | Messages) -> bool:
+        if session_id not in self.sessions:
+            self.create_session(session_id)
+        if isinstance(message, dict):
+            message = SingleMessage(**message)
+        if isinstance(message, list):
+            message = [
+                SingleMessage(**m) if isinstance(m, dict) else m for m in message
+            ]
+        self.sessions[session_id].extend(
+            message if isinstance(message, list) else [message]
+        )
+        return True
+
+    def delete_session(self, session_id: str) -> bool:
+        if session_id in self.sessions:
+            del self.sessions[session_id]
+        return True
+
+    def delete_messages(self, session_id: str, index: int | None = None) -> bool:
+        if session_id not in self.sessions:
+            return True
+        if index is None:
+            self.sessions[session_id].clear()
+        elif 0 <= index < len(self.sessions[session_id]):
+            del self.sessions[session_id][index]
+        return True
+        if index is not None and (index < 0 or index >= len(self.sessions[session_id])):
+
+
 def example_usage_1(manager: MessageManager):
     input_messages = [
         SingleMessage(role=Role.USER, content="Hello third"),
