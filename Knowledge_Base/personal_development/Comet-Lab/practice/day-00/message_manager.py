@@ -134,7 +134,11 @@ def example_usage_3(manager: MessageManager):
 if __name__ == "__main__":
     manager = MessageManager()
 
+    print("Running example usage 0")
     example_usage(manager)
+    print("Running example usage 1")
     example_usage_1(manager)
+    print("Running example usage 2")
     example_usage_2(manager)
+    print("Running example usage 3")
     example_usage_3(manager)
