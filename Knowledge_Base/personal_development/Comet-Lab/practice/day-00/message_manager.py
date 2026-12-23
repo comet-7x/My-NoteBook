@@ -159,7 +159,7 @@ class NewMessageManager:
         count: int | None = None,
         direction: Literal["last", "first"] = "last",
     ) -> int:
-        if session_id not in self.sessions:
+        if session_id not in self.sessions or count == 0:
             return 0
         if count is None:
             deleted_count = len(self.sessions[session_id])
