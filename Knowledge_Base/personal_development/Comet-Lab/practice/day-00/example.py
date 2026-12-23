@@ -91,8 +91,20 @@ def example_4():
     print(id(a[0]) == id(b[0]))
 
 
+def example_5():
+    """
+    Python边界索引示例
+    """
+    items = ["A", "B", "C"]
+
+    print(items[:0])
+    print(items[-0:])
+    print(items[0:])
+
+
 if __name__ == "__main__":
     # example_1()
     # example_2()
     # example_3()
     example_4()
+    example_5()
