@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from enum import StrEnum
 
 
@@ -8,7 +9,13 @@ class MessageRole(StrEnum):
     Tool = "tool"
 
 
-Message = list[dict[MessageRole, str]]
+@dataclass
+class SingleMessage:
+    role: MessageRole
+    content: str
+
+
+Messages = list[SingleMessage]
 
 
 class SessionManager:
@@ -16,15 +23,18 @@ class SessionManager:
         """
         Initialize the SessionManager.
         """
-        self.sessions: dict[str, Message] = {}
+        self.sessions: dict[str, Messages] = {}
 
-    def add_session_message(self, session_id: str, message: Message) -> None:
+    def add_session_message(self, session_id: str, messages: SingleMessage | Messages) -> None:
         """
         Add a message to the session.
         """
         if session_id not in self.sessions:
-            self.sessions[session_id] = Message()
-        self.sessions[session_id].append(message)
+            self.sessions[session_id] = []
+        if isinstance(messages, SingleMessage):
+            self.sessions[session_id].append(messages)
+        else:
+            self.sessions[session_id].extend(messages)
 
     def list_sessions(self) -> list[str]:
         """
@@ -77,14 +87,11 @@ class MessageManager:
 if __name__ == "__main__":
     manager = MessageManager()
     sessions = {
-        "session1": [
-            {MessageRole.User: "Hello"},
-            {MessageRole.Assistant: "Hi there!"}
-        ],
+        "session1": [{MessageRole.User: "Hello"}, {MessageRole.Assistant: "Hi there!"}],
         "session2": [
             {MessageRole.User: "Hello again"},
-            {MessageRole.Assistant: "Hi again!"}
-        ]
+            {MessageRole.Assistant: "Hi again!"},
+        ],
     }
     manager.add_message("session1", sessions["session1"])
     manager.add_message("session2", sessions["session2"])
