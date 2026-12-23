@@ -1,21 +1,21 @@
-Message
+Message = list
 
 class SessionManager:
     def __init__(self):
         """
         Initialize the SessionManager.
         """
-        self.sessions: dict[str, list] = {}
+        self.sessions: dict[str, Message] = {}
 
     def add_message(self, session_id, message) -> None:
         """
-        Add a message to the list.
+        Add a message to the session.
         """
         if session_id not in self.sessions:
-            self.sessions[session_id] = []
+            self.sessions[session_id] = Message()
         self.sessions[session_id].append(message)
 
-    def list_sessions(self) -> dict[str, list]:
+    def list_sessions(self) -> dict[str, Message]:
         """
         List all sessions.
         """
@@ -26,7 +26,7 @@ class SessionManager:
                 print(f"- {msg}")
         return self.sessions
 
-    def get_sessions(self, session_id) -> list:
+    def get_sessions(self, session_id) -> Message:
         """
         Get sessions for a specific session ID.
         """
