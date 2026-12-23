@@ -186,12 +186,20 @@ class NewMessageManager:
             old_message = self.sessions[session_id][index]
             if old_message == message:
                 return old_message
-            copy_message = deepcopy(message)
-            self.sessions[session_id][index] = copy_message
-            # 更新消息不可以改变已经产生的旧消息的message_id
-            # 当前做法是：先更新消息，再更新消息的message_id，目前没有找到更好的做法
-            self.sessions[session_id][index].message_id = old_message.message_id
-            return deepcopy(self.sessions[session_id][index])
+            # 旧版做法
+            # copy_message = deepcopy(message)
+            # self.sessions[session_id][index] = copy_message
+            # # 更新消息不可以改变已经产生的旧消息的message_id
+            # # 当前做法是：先更新消息，再更新消息的message_id，目前没有找到更好的做法
+            # self.sessions[session_id][index].message_id = old_message.message_id
+            # return deepcopy(self.sessions[session_id][index])
+
+            # 新版做法：利用魔术方法__dict__复制消息属性，再更新message_id，最后创建新的SingleMessage对象
+            attrs = deepcopy(message.__dict__)
+            attrs["message_id"] = old_message.message_id
+            new_message = SingleMessage(**attrs)
+            self.sessions[session_id][index] = new_message
+            return new_message
         else:
             raise ValueError(f"Index out of range: {index}")
 
