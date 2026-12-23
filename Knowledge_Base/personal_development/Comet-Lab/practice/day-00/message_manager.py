@@ -197,22 +197,22 @@ class NewMessageManager:
     def get_messages(
         self,
         session_id: str,
-        index: int | None = None,
+        count: int | None = None,
         direction: Literal["last", "first"] = "last",
     ) -> Messages:
         if session_id not in self.sessions:
             return []
-        if index is None:
+        if count is None:
             return deepcopy(self.sessions[session_id])
-        elif 0 < index <= len(self.sessions[session_id]):
+        elif 0 < count <= len(self.sessions[session_id]):
             if direction == "last":
-                return deepcopy(self.sessions[session_id][-index:])
+                return deepcopy(self.sessions[session_id][-count:])
             elif direction == "first":
-                return deepcopy(self.sessions[session_id][:index])
+                return deepcopy(self.sessions[session_id][:count])
             else:
                 raise ValueError(f"Invalid direction: {direction}")
         else:
-            raise ValueError(f"Index out of range: {index}")
+            raise ValueError(f"Get count out of range: {count}")
 
 
 def example_usage_1(manager: MessageManager):
