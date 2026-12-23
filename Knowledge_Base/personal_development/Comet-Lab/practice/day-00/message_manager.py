@@ -18,7 +18,7 @@ class SessionManager:
         """
         self.sessions: dict[str, Message] = {}
 
-    def add_session_message(self, session_id, message: Message) -> None:
+    def add_session_message(self, session_id: str, message: Message) -> None:
         """
         Add a message to the session.
         """
@@ -26,13 +26,13 @@ class SessionManager:
             self.sessions[session_id] = Message()
         self.sessions[session_id].append(message)
 
-    def list_sessions(self) -> dict[str]:
+    def list_sessions(self) -> list[str]:
         """
         List all sessions.
         """
         return list(self.sessions.keys())
 
-    def get_session(self, session_id) -> Message:
+    def get_session(self, session_id: str) -> Message:
         """
         Get sessions for a specific session ID.
         """
@@ -46,7 +46,7 @@ class SessionManager:
         """
         self.sessions.clear()
 
-    def delete_session(self, session_id) -> None:
+    def delete_session(self, session_id: str) -> None:
         """
         Delete all sessions for a specific session ID.
         """
@@ -58,7 +58,7 @@ class MessageManager:
     def __init__(self):
         self.session_manager = SessionManager()
 
-    def add_message(self, session_id: str, message: list[dict[MessageRole, str]]) -> None:
+    def add_message(self, session_id: str, message: Message) -> None:
         self.session_manager.add_session_message(session_id, message)
 
     def get_messages(self, session_id: str, length: int = 0) -> Message:
@@ -67,7 +67,7 @@ class MessageManager:
             return messages[-length:]
         return messages
 
-    def clear_all_messages(self, session_id: str = None) -> None:
+    def clear_all_messages(self, session_id: str) -> None:
         self.session_manager.delete_session(session_id)
 
     def clear_all_sessions(self) -> None:
