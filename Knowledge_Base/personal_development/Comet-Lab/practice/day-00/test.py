@@ -30,6 +30,7 @@ def example_1():
 
 
 def example_2():
+    # Python 中的赋值, 列表是引用类型, 修改 b 会影响 a
     a = [1, 2, 3]
     b = a
     b.append(4)
@@ -39,6 +40,19 @@ def example_2():
     print(a is b)
 
 
+def example_3():
+    # 浅拷贝
+    a = [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "ok"}]
+    b = a.copy()
+    print(a == b)
+    print(a is b)
+    print(id(a))
+    print(id(b))
+    print(a[0] is b[0])
+    print(id(a[0]) is id(b[0]))
+
+
 if __name__ == "__main__":
     # example_1()
-    example_2()
+    # example_2()
+    example_3()
