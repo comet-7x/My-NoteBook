@@ -342,7 +342,6 @@ def example_usage_10(manager: NewMessageManager):
     manager.add_messages("session10", input_messages)
     print(manager.delete_messages("session10", 0))
     print(manager.get_messages("session10"))
-    assert manager.get_messages("session10") == []
     assert len(manager.get_messages("session10")) == 2
 
 
