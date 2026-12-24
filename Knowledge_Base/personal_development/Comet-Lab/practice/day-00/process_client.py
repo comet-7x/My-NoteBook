@@ -59,8 +59,7 @@ async def example_3():
     task = [
         asyncio.create_task(process_llm_client(r, llm_client_limit)) for r in request
     ]
-    async with llm_client_limit:
-        result = await asyncio.gather(*task)
+    result = await asyncio.gather(*task)
     runtime = time.time() - start_time
     print(f"Example 3 started at {start_time}, runtime={runtime:.2f} seconds")
     return result
