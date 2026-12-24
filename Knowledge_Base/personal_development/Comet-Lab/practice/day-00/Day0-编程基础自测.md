@@ -52,11 +52,11 @@ class Message:
 
 先按原代码判断，忽略静态检查器。构造成功就写两个字段的实际类型名，失败就写异常类名。
 
-| 独立调用                          | role 的类型       | content 的类型   | 异常（若有）                                                                                    |
-| ----------------------------- | -------------- | ------------- | ----------------------------------------------------------------------------------------- |
-| `Message(Role.USER, "Hi")`    | 预期：Role<br>实际： | 预期：str<br>实际： | 预期：无                                                                                      |
-| `Message(Role.USER.value, 7)` | 预期：str<br>实际：  | 预期：int<br>实际： | 预期报错：<br>1. Role.USER.value值为str，但是因为符合Role的值，我猜测会自动转换为Role<br>2. 因为content的类型为int而不是str； |
-| `Message("guest", "Hi")`      | 预期：str<br>实际：  | 预期：str<br>实际： | 预期报错：guest不是Role类型                                                                        |
+| 独立调用                          | role 的类型               | content 的类型      | 异常（若有）                                                                                                            |
+| ----------------------------- | ---------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `Message(Role.USER, "Hi")`    | 预期：Role<br>实际：<br>Role | 预期：str<br>实际：str | 预期：无                                                                                                              |
+| `Message(Role.USER.value, 7)` | 预期：Role<br>实际：<br>Role | 预期：报错<br>实际：int  | 预期报错：<br>1. Role.USER.value值为str，但是因为符合Role的值，我猜测会自动转换为Role<br>2. 因为content的类型为int而不是str；<br>实际：没有报错，conetnt内容为le |
+| `Message("guest", "Hi")`      | 预期：str<br>实际：          | 预期：str<br>实际：    | 预期报错：guest不是Role类型                                                                                                |
 
 现在只改 `Message` 的类体。让 `"user"` 和 `Role.USER` 都存成枚举成员，让 `"guest"` 在构造时抛出 `ValueError`。正文不用校验。**只写需要新增的代码。**
 
