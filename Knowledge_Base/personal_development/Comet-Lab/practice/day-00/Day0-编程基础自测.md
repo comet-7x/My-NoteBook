@@ -56,7 +56,7 @@ class Message:
 | ----------------------------- | ---------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `Message(Role.USER, "Hi")`    | 预期：Role<br>实际：<br>Role | 预期：str<br>实际：str | 预期：无                                                                                                               |
 | `Message(Role.USER.value, 7)` | 预期：Role<br>实际：<br>Role | 预期：报错<br>实际：int  | 预期报错：<br>1. Role.USER.value值为str，但是因为符合Role的值，我猜测会自动转换为Role<br>2. 因为content的类型为int而不是str；<br>实际：没有报错，conetnt内容为整数7 |
-| `Message("guest", "Hi")`      | 预期：报错<br>实际：<br>str    | 预期：str<br>实际：str | 预期报错：guest不是Role类型<br>实际：role为字符串“”                                                                                |
+| `Message("guest", "Hi")`      | 预期：报错<br>实际：<br>str    | 预期：str<br>实际：str | 预期报错：guest不是Role类型<br>实际：role为字符串"guest"，content为字符串"Hi"                                                           |
 
 现在只改 `Message` 的类体。让 `"user"` 和 `Role.USER` 都存成枚举成员，让 `"guest"` 在构造时抛出 `ValueError`。正文不用校验。**只写需要新增的代码。**
 
