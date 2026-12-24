@@ -199,6 +199,7 @@ c.clear()                     # ③
 
 ## 相关笔记
 
+- [[Day0-消息历史管理器独立复习题|本轮 7 道独立复习题（无答案）]]
 - [[Day0-消息读写追踪.canvas|我的读写与对象引用图]]
 - [[Python_dataclass详解|dataclass 的构造和相等比较]]
 - [实验文件](../practice/day-00/example.py) · [消息管理器与示例 10、11](../practice/day-00/message_manager.py) · [当前进度](../CURRENT.md)
