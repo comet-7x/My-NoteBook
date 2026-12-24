@@ -25,8 +25,9 @@ async def example_1():
     start_time = time.time()
     request = ["A", "B", "C", "D", "E"]
     task = [process_llm_client(r) for r in request]
-    runtime = time.time() - start_time
+    # asyncio.gather会自动将传入的协程列表转换为任务并并发执行，返回每个任务的结果列表
     result = await asyncio.gather(*task)
+    runtime = time.time() - start_time
     print(f"Example 1 started at {start_time}, runtime={runtime:.2f} seconds")
     return result
 
@@ -45,5 +46,5 @@ async def example_2():
 if __name__ == "__main__":
     a = asyncio.run(example_1())
     print(a)
-    b = asyncio.run(example_2())
-    print(b)
+    # b = asyncio.run(example_2())
+    # print(b)
