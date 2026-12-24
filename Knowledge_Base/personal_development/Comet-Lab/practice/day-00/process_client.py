@@ -1,8 +1,6 @@
 import asyncio
 import time
 
-llm_client_limit = asyncio.Semaphore(2)
-
 
 async def process_llm_client(request: str, limit: asyncio.Semaphore | None = None):
     async def run():
@@ -23,10 +21,7 @@ async def process_llm_client(request: str, limit: asyncio.Semaphore | None = Non
 
 
 async def recieve_input_request(request: list[str]):
-    async with llm_client_limit:
-        await asyncio.gather(
-            asyncio.wait_for(process_llm_client(r), timeout=1) for r in request
-        )
+    pass
 
 
 async def example_1():
@@ -40,7 +35,8 @@ async def example_1():
     return result
 
 
-async def example_2():
+async def example_2(llm_client_limit: int = 2):
+    llm_client_limit = asyncio.Semaphore(llm_client_limit)
     start_time = time.time()
     request = ["F", "G", "H", "I", "J"]
     task = [asyncio.create_task(process_llm_client(r)) for r in request]
@@ -51,7 +47,8 @@ async def example_2():
     return result
 
 
-async def example_3():
+async def example_3(llm_client_limit: int = 2):
+    llm_client_limit = asyncio.Semaphore(llm_client_limit)
     start_time = time.time()
     request = ["F", "G", "H", "I", "J"]
     task = [
@@ -66,7 +63,7 @@ async def example_3():
 if __name__ == "__main__":
     # a = asyncio.run(example_1())
     # print(a)
-    # b = asyncio.run(example_2())
+    # b = asyncio.run(example_2(2))
     # print(b)
-    c = asyncio.run(example_3())
+    c = asyncio.run(example_3(2))
     print(c)
