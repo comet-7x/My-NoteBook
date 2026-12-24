@@ -4,6 +4,7 @@ import time
 
 async def process_llm_client(request: str, limit: asyncio.Semaphore | None = None):
     async def run():
+        start_time = time.perf_counter()
         await asyncio.sleep(0.3)
         runtime = time.perf_counter() - start_time
         print(
@@ -13,10 +14,8 @@ async def process_llm_client(request: str, limit: asyncio.Semaphore | None = Non
 
     if limit is not None:
         async with limit:
-            start_time = time.perf_counter()
             return await run()
     else:
-        start_time = time.perf_counter()
         return await run()
 
 
