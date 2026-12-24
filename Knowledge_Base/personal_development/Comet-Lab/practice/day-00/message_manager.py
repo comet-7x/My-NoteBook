@@ -351,12 +351,15 @@ def example_usage_11(manager: NewMessageManager):
         {"role": Role.ASSISTANT, "content": "Hi eleventh!"},
     ]
     manager.add_messages("session11", input_messages)
-    message = manager.get_messages("session11")[0]
-    result = manager.update_message("A", 0, message)
+    message = manager.get_messages("session11", 0)
+    print("message before update:", message)
+    result = manager.update_message("session11", 0, message)
 
     result.content = "被外部修改了"
 
-    print(manager.get_messages("A"))
+    print("message after update:", result)
+
+    print(manager.get_messages("session11", 0))
 
 
 if __name__ == "__main__":
@@ -383,3 +386,5 @@ if __name__ == "__main__":
     example_usage_9(manager)
     print("Running example usage 10")
     example_usage_10(new_manager)
+    print("Running example usage 11")
+    example_usage_11(new_manager)
