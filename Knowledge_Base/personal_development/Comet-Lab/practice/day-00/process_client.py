@@ -1,10 +1,16 @@
 import asyncio
+import time
 
 llm_client_limit = asyncio.Semaphore(2)
 
 
 async def process_llm_client(request: str):
-    await asyncio.sleep(0.1)
+    start_time = time.time()
+    await asyncio.sleep(0.3)
+    runtime = time.time() - start_time
+    print(
+        f"Processed request '{request}' in {runtime:.2f} seconds, start_time={start_time}, end_time={time.time()}"
+    )
     return f"reply-{request}"
 
 
@@ -16,11 +22,27 @@ async def recieve_input_request(request: list[str]):
 
 
 async def example_1():
+    start_time = time.time()
     request = ["A", "B", "C", "D", "E"]
     task = [process_llm_client(r) for r in request]
+    runtime = time.time() - start_time
+    print(f"Example 1 started at {start_time}, runtime={runtime:.2f} seconds")
+    return await asyncio.gather(*task)
+
+
+async def example_2():
+    start_time = time.time()
+    request = ["F", "G", "H", "I", "J"]
+    task = [asyncio.create_task(process_llm_client(r)) for r in request]
+    async with llm_client_limit:
+        await asyncio.gather(*task)
+    runtime = time.time() - start_time
+    print(f"Example 2 started at {start_time}, runtime={runtime:.2f} seconds")
     return await asyncio.gather(*task)
 
 
 if __name__ == "__main__":
     a = asyncio.run(example_1())
     print(a)
+    b = asyncio.run(example_2())
+    print(b)
