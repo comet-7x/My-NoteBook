@@ -345,8 +345,15 @@ def example_usage_10(manager: NewMessageManager):
         {"role": Role.ASSISTANT, "content": "Hi tenth!"},
     ]
     manager.add_messages("session10", input_messages)
-    print(manager.delete_messages("session10", 0))
-    print(manager.get_messages("session10"))
+    old_messages = manager.get_messages("session10")
+    print("messages before deletion:", old_messages)
+    delete_count = manager.delete_messages("session10", 0)
+    assert delete_count == 0
+    print("deleted messages count:", delete_count)
+    new_messages = manager.get_messages("session10")
+    print("messages after deletion:", new_messages)
+    assert old_messages == new_messages
+
     assert len(manager.get_messages("session10")) == 2
 
 
