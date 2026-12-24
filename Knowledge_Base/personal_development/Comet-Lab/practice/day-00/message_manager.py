@@ -1,6 +1,6 @@
 import uuid
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Literal
 
@@ -195,9 +195,14 @@ class NewMessageManager:
             # return deepcopy(self.sessions[session_id][index])
 
             # 新版做法：利用魔术方法__dict__复制消息属性，再更新message_id，最后创建新的SingleMessage对象
-            attrs = deepcopy(message.__dict__)
-            attrs["message_id"] = old_message.message_id
-            new_message = SingleMessage(**attrs)
+            # attrs = deepcopy(message.__dict__)
+            # attrs["message_id"] = old_message.message_id
+            # new_message = SingleMessage(**attrs)
+            # self.sessions[session_id][index] = new_message
+            # return deepcopy(new_message)
+
+            # GPT给的做法
+            new_message = replace(message, message_id=old_message.message_id)
             self.sessions[session_id][index] = new_message
             return deepcopy(new_message)
         else:
