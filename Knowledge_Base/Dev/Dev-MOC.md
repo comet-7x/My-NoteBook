@@ -9,7 +9,7 @@ aliases: []
 
 编程语言、框架与后端开发相关的笔记。
 
-> 共 24 篇笔记。本页是该域的 MOC 索引，也是 Graph 里这个域的枢纽节点。
+> 共 23 篇笔记。本页是该域的 MOC 索引，也是 Graph 里这个域的枢纽节点。
 
 ## Backend
 
@@ -33,8 +33,7 @@ aliases: []
 ## Python
 
 - [[Python_dataclass详解]]
-- [[Day0-消息历史管理器复习|消息历史管理器 · Python 复习与自测]]
-- [[Day0-消息历史管理器独立复习题|消息历史管理器 · 独立复习题（无答案）]]
+- [[Day0-编程基础自测|Day 0 · 编程基础自测]]
 - [[Generator_And_AsyncGenerator]]
 - [[Python的_deque与list对比复习笔记]]
 - [[异常处理]]
