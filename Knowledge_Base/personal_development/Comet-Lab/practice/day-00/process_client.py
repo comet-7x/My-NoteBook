@@ -4,24 +4,22 @@ import time
 llm_client_limit = asyncio.Semaphore(2)
 
 
-async def process_llm_client(request: str, limit: asyncio.Semaphore = None):
-    start_time = time.time()
-
-    if limit is not None:
-        async with limit:
-            await asyncio.sleep(0.3)
-            runtime = time.time() - start_time
-            print(
-                f"Processed request '{request}' in {runtime:.2f} seconds, start_time={start_time}, end_time={time.time()}"
-            )
-            return f"reply-{request}"
-    else:
+async def process_llm_client(request: str, limit: asyncio.Semaphore | None = None):
+    async def run():
         await asyncio.sleep(0.3)
         runtime = time.time() - start_time
         print(
             f"Processed request '{request}' in {runtime:.2f} seconds, start_time={start_time}, end_time={time.time()}"
         )
         return f"reply-{request}"
+
+    if limit is not None:
+        start_time = time.time()
+        async with limit:
+            return await run()
+    else:
+        start_time = time.time()
+        return await run()
 
 
 async def recieve_input_request(request: list[str]):
