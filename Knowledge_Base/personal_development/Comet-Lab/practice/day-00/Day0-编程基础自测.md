@@ -29,7 +29,7 @@ b = {"id": 8, "name": "Bo"}
 >
 >```python
 >for item in [a,b]:
->	out.append(i)
+>	out.append(item)
 >```
 >`out.extend(a)`同理，只不过元素长度从2变为1
 
