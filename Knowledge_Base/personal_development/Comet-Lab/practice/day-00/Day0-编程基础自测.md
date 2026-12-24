@@ -121,6 +121,33 @@ def recent(xs: list, count: int):
 - **职责与依赖**　谁保存历史，谁选择消息，业务代码依赖什么，谁选定具体存储？结合“修改发送条数”和“换成数据库”两次独立变化，说明如何体现单一职责原则（SRP）和依赖倒置原则（DIP）。
 - **数据所有权**　写入和查询时，你分别怎样防止外部改动影响历史？
 - **返回值**　`clear_messages(session_id)` 清空历史并保留会话。空会话也能清空，会话不存在时抛 `KeyError`。界面只能用这一次调用的返回值显示清掉了多少条。你选什么返回类型？空会话返回什么？为什么？
+1. 我理解`MemoryStore()`和`MessageManager`是两个分开的组件，他两可能被`AgentContext`类管理，例如:
+```python
+class MessageManager:
+	pass
+
+class BaseMemoryStore:
+	def __init__():
+		pass
+	def get()
+		pass
+	def update()
+		pass
+
+class LocalMemoryStore(BaseMemoryStore):
+	def __init__():
+		pass
+	def get()
+		pass
+	def update()
+		pass
+
+calss AgentContext
+	def __init__(message_manager, memory_store: BaseMemoryStore):
+		self.message_manager = message_manager
+		self.memory_store = message_manager
+```
+
 
 ## 6　测试与调试
 
