@@ -7,7 +7,7 @@ llm_client_limit = asyncio.Semaphore(2)
 async def process_llm_client(request: str, limit: asyncio.Semaphore | None = None):
     async def run():
         await asyncio.sleep(0.3)
-        runtime = time.time() - start_time
+        runtime = time.perf_counter() - start_time
         print(
             f"Processed request '{request}' in {runtime:.2f} seconds, start_time={start_time}, end_time={time.time()}"
         )
@@ -15,10 +15,10 @@ async def process_llm_client(request: str, limit: asyncio.Semaphore | None = Non
 
     if limit is not None:
         async with limit:
-            start_time = time.time()
+            start_time = time.perf_counter()
             return await run()
     else:
-        start_time = time.time()
+        start_time = time.perf_counter()
         return await run()
 
 
