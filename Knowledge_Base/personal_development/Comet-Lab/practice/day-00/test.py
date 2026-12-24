@@ -24,5 +24,7 @@ if __name__ == "__main__":
     except Exception as e:
         print("Error creating message:", e)
     try:
-        
-
+        c = Message("guest", "Hi")
+        print(c)
+    except Exception as e:
+        print("Error creating message:", e)
