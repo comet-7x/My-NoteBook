@@ -26,8 +26,9 @@ async def example_1():
     request = ["A", "B", "C", "D", "E"]
     task = [process_llm_client(r) for r in request]
     runtime = time.time() - start_time
+    result = await asyncio.gather(*task)
     print(f"Example 1 started at {start_time}, runtime={runtime:.2f} seconds")
-    return await asyncio.gather(*task)
+    return result
 
 
 async def example_2():
@@ -35,10 +36,10 @@ async def example_2():
     request = ["F", "G", "H", "I", "J"]
     task = [asyncio.create_task(process_llm_client(r)) for r in request]
     async with llm_client_limit:
-        await asyncio.gather(*task)
+        result = await asyncio.gather(*task)
     runtime = time.time() - start_time
     print(f"Example 2 started at {start_time}, runtime={runtime:.2f} seconds")
-    return await asyncio.gather(*task)
+    return result
 
 
 if __name__ == "__main__":
