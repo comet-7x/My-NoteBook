@@ -351,7 +351,7 @@ def example_usage_11(manager: NewMessageManager):
         {"role": Role.ASSISTANT, "content": "Hi eleventh!"},
     ]
     manager.add_messages("session11", input_messages)
-    message = manager.get_messages("session11", 0)
+    message = manager.get_messages("session11", 1)
     print("message before update:", message)
     result = manager.update_message("session11", 0, message)
 
