@@ -14,8 +14,8 @@ async def process_llm_client(request: str, limit: asyncio.Semaphore | None = Non
         return f"reply-{request}"
 
     if limit is not None:
-        start_time = time.time()
         async with limit:
+            start_time = time.time()
             return await run()
     else:
         start_time = time.time()
