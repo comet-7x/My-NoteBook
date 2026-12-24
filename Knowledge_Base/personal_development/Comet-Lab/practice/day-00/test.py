@@ -11,10 +11,13 @@ class Message:
     role: Role
     content: str
 
+
 def recent(xs: list, count: int):
-	if count < 0:
-		raise ValueError("count must be non-negative")
-	return xs[-count:] if count > 0 else []
+    if count < 0 or count > len(xs):
+        raise ValueError("count out of range")
+
+    return xs[-count:] if count > 0 else []
+
 
 if __name__ == "__main__":
     try:
