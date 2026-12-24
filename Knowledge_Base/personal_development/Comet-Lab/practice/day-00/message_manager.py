@@ -345,6 +345,20 @@ def example_usage_10(manager: NewMessageManager):
     assert len(manager.get_messages("session10")) == 2
 
 
+def example_usage_11(manager: NewMessageManager):
+    input_messages = [
+        {"role": Role.USER, "content": "Hello eleventh"},
+        {"role": Role.ASSISTANT, "content": "Hi eleventh!"},
+    ]
+    manager.add_messages("session11", input_messages)
+    message = manager.get_messages("session11")[0]
+    result = manager.update_message("A", 0, message)
+
+    result.content = "被外部修改了"
+
+    print(manager.get_messages("A"))
+
+
 if __name__ == "__main__":
     manager = MessageManager()
     new_manager = NewMessageManager()
