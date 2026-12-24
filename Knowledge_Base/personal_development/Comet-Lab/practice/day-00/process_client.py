@@ -10,10 +10,17 @@ async def process_llm_client(request: str):
 
 async def recieve_input_request(request: list[str]):
     async with llm_client_limit:
-        await asyncio.gather(asyncio.wait_for(process_llm_client(r), timeout=1) for r in request)
+        await asyncio.gather(
+            asyncio.wait_for(process_llm_client(r), timeout=1) for r in request
+        )
+
+
+async def example_1():
+    request = ["A", "B", "C", "D", "E"]
+    task = [process_llm_client(r) for r in request]
+    return await asyncio.gather(*task)
 
 
 if __name__ == "__main__":
-    request = ["A", "B", "C", "D", "E"]
-
-    asyncio.run(recieve_input_request(request))
+    a = asyncio.run(example_1())
+    print(a)
