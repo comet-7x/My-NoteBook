@@ -18,13 +18,22 @@ b = {"id": 8, "name": "Bo"}
 
 每行都从新的 `out = []` 开始。写出执行后的列表，可以用 `a`、`b` 代替完整字典，保留所有中括号。
 
-| 单独执行的操作 | 执行后的 out |
-| --- | --- |
-| `out.append([a, b])` | |
-| `out.extend([a, b])` | |
-| `out.extend(a)` | |
+| 单独执行的操作              | 执行后的 out                                                |
+| -------------------- | ------------------------------------------------------- |
+| `out.append([a, b])` | `[[{"id": 7, "name": "Ada"}, {"id": 8, "name": "Bo"}]]` |
+| `out.extend([a, b])` | `[{"id": 7, "name": "Ada"}, {"id": 8, "name": "Bo"}]`   |
+| `out.extend(a)`      | `[{"id": 7, "name": "Ada"}]`                            |
 
 用一句话说明后两行分别迭代了什么，每次取到什么。
+>`out.extend([a, b])`的含义是先逐个取出列表`[a, b]`里面的元素，然后逐个`append`，代码可以理解为：
+>
+>```python
+>for item in [a,b]:
+>	out.append(i)
+>```
+>`out.extend(a)`同理，只不过元素长度从2变为1
+
+
 
 ## 2　Python 类型系统
 
@@ -43,11 +52,11 @@ class Message:
 
 先按原代码判断，忽略静态检查器。构造成功就写两个字段的实际类型名，失败就写异常类名。
 
-| 独立调用 | role 的类型 | content 的类型 | 异常（若有） |
-| --- | --- | --- | --- |
-| `Message(Role.USER, "Hi")` | | | |
-| `Message(Role.USER.value, 7)` | | | |
-| `Message("guest", "Hi")` | | | |
+| 独立调用                          | role 的类型 | content 的类型 | 异常（若有）                                                                                  |
+| ----------------------------- | -------- | ----------- | --------------------------------------------------------------------------------------- |
+| `Message(Role.USER, "Hi")`    | Role     | str         |                                                                                         |
+| `Message(Role.USER.value, 7)` | str      | int         | 报错：<br>1. Role.USER.value值为str，但是因为符合Role的值，我猜测会自动转换为Role<br>2. 因为content的类型为int而不是str； |
+| `Message("guest", "Hi")`      | str      | str         |                                                                                         |
 
 现在只改 `Message` 的类体。让 `"user"` 和 `Role.USER` 都存成枚举成员，让 `"guest"` 在构造时抛出 `ValueError`。正文不用校验。**只写需要新增的代码。**
 
