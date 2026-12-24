@@ -56,7 +56,7 @@ class Message:
 | ----------------------------- | -------- | ----------- | --------------------------------------------------------------------------------------- |
 | `Message(Role.USER, "Hi")`    | Role     | str         |                                                                                         |
 | `Message(Role.USER.value, 7)` | str      | int         | 报错：<br>1. Role.USER.value值为str，但是因为符合Role的值，我猜测会自动转换为Role<br>2. 因为content的类型为int而不是str； |
-| `Message("guest", "Hi")`      | str      | str         |                                                                                         |
+| `Message("guest", "Hi")`      | str      | str         | 报错：guest不是Role类型                                                                        |
 
 现在只改 `Message` 的类体。让 `"user"` 和 `Role.USER` 都存成枚举成员，让 `"guest"` 在构造时抛出 `ValueError`。正文不用校验。**只写需要新增的代码。**
 
