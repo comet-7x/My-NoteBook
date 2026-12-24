@@ -105,8 +105,12 @@ def recent(xs, count):
 2. 重写答案：
 ```python
 def recent(xs: list, count: int):
-	if count
+    if count < 0 or count > len(xs):
+        raise ValueError("count out of range")
+
+    return xs[-count:] if count > 0 else []
 ```
+3. index:`[0, len(xs)-1]`
 
 ## 5　软件设计
 
