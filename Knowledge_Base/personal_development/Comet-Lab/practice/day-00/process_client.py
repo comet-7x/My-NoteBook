@@ -64,7 +64,12 @@ async def process_llm_client_1(
 
     if limit is not None:
         async with limit:
-            return await run()
+            if request == "A" or request == "B":
+                return asyncio.wait_for(await run(), timeout=1.0)
+            elif request == "D":
+                return asyncio.wait_for(await run(), timeout=1.5)
+            elif request == "E":
+                return asyncio.wait_for(await run(), timeout=0.7)
     else:
         return await run()
 
@@ -114,18 +119,10 @@ async def example_4(llm_client_limit: int = 2):
     batch_start = time.perf_counter()
     request = ["A", "B", "D", "E"]
     task = [
-        asyncio.wait_for(
-            process_llm_client_1(request[0], llm_client_limit, batch_start), timeout=1.0
-        ),
-        asyncio.wait_for(
-            process_llm_client_1(request[1], llm_client_limit, batch_start), timeout=1.0
-        ),
-        asyncio.wait_for(
-            process_llm_client_1(request[2], llm_client_limit, batch_start), timeout=1.5
-        ),
-        asyncio.wait_for(
-            process_llm_client_1(request[3], llm_client_limit, batch_start), timeout=0.7
-        ),
+        process_llm_client_1(request[0], llm_client_limit, batch_start),
+        process_llm_client_1(request[1], llm_client_limit, batch_start),
+        process_llm_client_1(request[2], llm_client_limit, batch_start),
+        process_llm_client_1(request[3], llm_client_limit, batch_start),
     ]
     result = await asyncio.gather(*task)
     batch_end = time.perf_counter()
