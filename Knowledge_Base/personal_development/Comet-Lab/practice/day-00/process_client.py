@@ -65,11 +65,11 @@ async def process_llm_client_1(
     if limit is not None:
         async with limit:
             if request == "A" or request == "B":
-                return asyncio.wait_for(await run(), timeout=1.0)
+                return await asyncio.wait_for(run(), timeout=1.0)
             elif request == "D":
-                return asyncio.wait_for(await run(), timeout=1.5)
+                return await asyncio.wait_for(run(), timeout=1.5)
             elif request == "E":
-                return asyncio.wait_for(await run(), timeout=0.7)
+                return await asyncio.wait_for(run(), timeout=0.7)
     else:
         return await run()
 
