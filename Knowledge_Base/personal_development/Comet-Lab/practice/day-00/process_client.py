@@ -86,6 +86,48 @@ async def process_llm_client_1(
         return await run()
 
 
+async def process_llm_client_2(
+    request: str,
+    limit: asyncio.Semaphore | None = None,
+    batch_start: float | None = None,
+):
+    async def run():
+        if request == "A":
+            await asyncio.sleep(0.4)
+        elif request == "B":
+            await asyncio.sleep(2.0)
+        elif request == "D":
+            await asyncio.sleep(0.9)
+        elif request == "E":
+            await asyncio.sleep(0.2)
+        return f"reply-{request}"
+
+    
+
+    if limit is not None:
+        async with limit:
+            if request == "A" or request == "B":
+                try:
+                    return await asyncio.wait_for(run(), timeout=1.0)
+                except TimeoutError:
+                    print(f"Timeout occurred for request {request}")
+                    return None
+            elif request == "D":
+                try:
+                    return await asyncio.wait_for(run(), timeout=1.5)
+                except TimeoutError:
+                    print(f"Timeout occurred for request {request}")
+                    return None
+            elif request == "E":
+                try:
+                    return await asyncio.wait_for(run(), timeout=0.7)
+                except TimeoutError:
+                    print(f"Timeout occurred for request {request}")
+                    return None
+    else:
+        return await run()
+
+
 async def example_1():
     start_time = time.perf_counter()
     request = ["A", "B", "C", "D", "E"]
