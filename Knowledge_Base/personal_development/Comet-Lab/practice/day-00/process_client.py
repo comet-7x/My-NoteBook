@@ -103,72 +103,44 @@ async def process_llm_client_2(
         return f"reply-{request}"
 
     async def execute_run():
-        if request == "A" or request == "B":
-            timeout = 1.0
-        elif request == "D":
-            timeout = 1.5
-        elif request == "E":
-            timeout = 0.7
-        else:
-            timeout = None
-        if limit is not None:
-            async with limit:
-                try:
-                    start_time = time.perf_counter()
-                    relative_start = (
-                        (start_time - batch_start) if batch_start is not None else None
-                    )
-                    result = await asyncio.wait_for(run(), timeout=timeout)
-                    status = "success"
-                except TimeoutError:
-                    result = f"Request {request} timed out after {timeout} seconds"
-                    status = "timeout"
-                finally:
-                    end_time = time.perf_counter()
-                    relative_end = (
-                        (end_time - batch_start) if batch_start is not None else None
-                    )
-                    print(
-                        f"Request {request} started at {relative_start}, ended at {relative_end}"
-                    )
-                return {
-                    "request": request,
-                    "relative_start": relative_start,
-                    "relative_end": relative_end,
-                    "runtime": end_time - start_time,
-                    "status": status,
-                    "result": result,
-                }
+        try:
+            start_time = time.perf_counter()
+            relative_start = (
+                (start_time - batch_start) if batch_start is not None else None
+            )
+            result = await asyncio.wait_for(run(), timeout=timeout)
+            status = "success"
+        except TimeoutError:
+            result = f"Request {request} timed out after {timeout} seconds"
+            status = "timeout"
+        finally:
+            end_time = time.perf_counter()
+            relative_end = (end_time - batch_start) if batch_start is not None else None
+            print(
+                f"Request {request} started at {relative_start}, ended at {relative_end}"
+            )
+        return {
+            "request": request,
+            "relative_start": relative_start,
+            "relative_end": relative_end,
+            "runtime": end_time - start_time,
+            "status": status,
+            "result": result,
+        }
 
-        else:
-            try:
-                start_time = time.perf_counter()
-                relative_start = (
-                    (start_time - batch_start) if batch_start is not None else None
-                )
-                result = await asyncio.wait_for(run(), timeout=timeout)
-                status = "success"
-            except TimeoutError:
-                result = f"Request {request} timed out after {timeout} seconds"
-                status = "timeout"
-            finally:
-                end_time = time.perf_counter()
-                relative_end = (
-                    (end_time - batch_start) if batch_start is not None else None
-                )
-                print(
-                    f"Request {request} started at {relative_start}, ended at {relative_end}"
-                )
-            return {
-                "request": request,
-                "relative_start": relative_start,
-                "relative_end": relative_end,
-                "runtime": end_time - start_time,
-                "status": status,
-                "result": result,
-            }
-
-    return await execute_run()
+    if request == "A" or request == "B":
+        timeout = 1.0
+    elif request == "D":
+        timeout = 1.5
+    elif request == "E":
+        timeout = 0.7
+    else:
+        timeout = None
+    if limit is not None:
+        async with limit:
+            return await execute_run()
+    else:
+        return await execute_run()
 
 
 async def example_1():
