@@ -12,8 +12,11 @@ async def process_llm_client(
         await asyncio.sleep(0.3)
         end_time = time.perf_counter()
         runtime = end_time - start_time
+        relative_start = (
+            f"{(start_time - batch_start):.2f}" if batch_start is not None else "N/A"
+        )
         print(
-            f"request:{request} relative_start={(start_time - batch_start):.2f}" if batch_start is not None else 'N/A'}, "
+            f"request:{request} relative_start={relative_start},"
             f"relative_end={end_time - batch_start if batch_start is not None else 'N/A'}",
         )
         return f"reply-{request}"
