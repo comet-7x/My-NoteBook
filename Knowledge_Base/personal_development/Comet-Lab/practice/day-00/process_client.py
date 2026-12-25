@@ -116,19 +116,17 @@ async def process_llm_client_2(
                 try:
                     start_time = time.perf_counter()
                     relative_start = (
-                        f"{(start_time - batch_start):.3f}"
-                        if batch_start is not None
-                        else "N/A"
+                        (start_time - batch_start) if batch_start is not None else 0.00
                     )
                     result = await asyncio.wait_for(run(), timeout=timeout)
+                    status = "success"
                 except TimeoutError:
                     result = None
+                    status = "timeout"
                 finally:
                     end_time = time.perf_counter()
                     relative_end = (
-                        f"{(end_time - batch_start):.3f}"
-                        if batch_start is not None
-                        else "N/A"
+                        (end_time - batch_start) if batch_start is not None else 0.00
                     )
                     print(
                         f"Request {request} started at {relative_start}, ended at {relative_end}"
@@ -138,12 +136,15 @@ async def process_llm_client_2(
                     "relative_start": relative_start,
                     "relative_end": relative_end,
                     "runtime": end_time - start_time,
-                    "status": "success" if result is not None else "timeout",
+                    "status": status,
                     "result": result,
                 }
 
         else:
-            return await asyncio.wait_for(run(), timeout=timeout)
+            try:
+                return await asyncio.wait_for(run(), timeout=timeout)
+            except TimeoutError:
+                return None
 
     return await execute_run()
 
