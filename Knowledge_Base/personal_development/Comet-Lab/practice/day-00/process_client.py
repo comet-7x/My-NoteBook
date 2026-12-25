@@ -13,11 +13,15 @@ async def process_llm_client(
         end_time = time.perf_counter()
         runtime = end_time - start_time
         relative_start = (
-            f"{(start_time - batch_start):.2f}" if batch_start is not None else "N/A"
+            f"{(start_time - batch_start):.3f}" if batch_start is not None else "N/A"
+        )
+        relative_end = (
+            f"{(end_time - batch_start):.3f}" if batch_start is not None else "N/A"
         )
         print(
             f"request:{request} relative_start={relative_start},"
-            f"relative_end={end_time - batch_start if batch_start is not None else 'N/A'}",
+            f"relative_end={relative_end}",
+            f"runtime={runtime:.3f}",
         )
         return f"reply-{request}"
 
