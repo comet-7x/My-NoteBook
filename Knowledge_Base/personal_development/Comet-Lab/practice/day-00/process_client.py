@@ -13,9 +13,7 @@ async def process_llm_client(
         end_time = time.perf_counter()
         runtime = end_time - start_time
         print(
-            f"batch_start={batch_start}, runtime={runtime:.2f}, "
-            f"start_time={start_time}, end_time={end_time}, ",
-            f"relative_start={start_time - batch_start if batch_start is not None else 'N/A'}, "
+            f"request:{request} relative_start={(start_time - batch_start):.2f}" if batch_start is not None else 'N/A'}, "
             f"relative_end={end_time - batch_start if batch_start is not None else 'N/A'}",
         )
         return f"reply-{request}"
@@ -74,7 +72,7 @@ async def example_3(llm_client_limit: int = 2):
 if __name__ == "__main__":
     # a = asyncio.run(example_1())
     # print(a)
-    # b = asyncio.run(example_2(2))
-    # print(b)
+    b = asyncio.run(example_2(2))
+    print(b)
     c = asyncio.run(example_3(2))
     print(c)
