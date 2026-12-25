@@ -116,7 +116,7 @@ async def process_llm_client_2(
                 try:
                     start_time = time.perf_counter()
                     relative_start = (
-                        (start_time - batch_start) if batch_start is not None else 0.00
+                        (start_time - batch_start) if batch_start is not None else None
                     )
                     result = await asyncio.wait_for(run(), timeout=timeout)
                     status = "success"
@@ -126,7 +126,7 @@ async def process_llm_client_2(
                 finally:
                     end_time = time.perf_counter()
                     relative_end = (
-                        (end_time - batch_start) if batch_start is not None else 0.00
+                        (end_time - batch_start) if batch_start is not None else None
                     )
                     print(
                         f"Request {request} started at {relative_start}, ended at {relative_end}"
@@ -142,9 +142,31 @@ async def process_llm_client_2(
 
         else:
             try:
-                return await asyncio.wait_for(run(), timeout=timeout)
+                start_time = time.perf_counter()
+                relative_start = (
+                    (start_time - batch_start) if batch_start is not None else None
+                )
+                result = await asyncio.wait_for(run(), timeout=timeout)
+                status = "success"
             except TimeoutError:
-                return None
+                status = f"Request {request} timed out after {timeout} seconds"
+                result = None
+            finally:
+                end_time = time.perf_counter()
+                relative_end = (
+                    (end_time - batch_start) if batch_start is not None else None
+                )
+                print(
+                    f"Request {request} started at {relative_start}, ended at {relative_end}"
+                )
+            return {
+                "request": request,
+                "relative_start": relative_start,
+                "relative_end": relative_end,
+                "runtime": end_time - start_time,
+                "status": status,
+                "result": result,
+            }
 
     return await execute_run()
 
