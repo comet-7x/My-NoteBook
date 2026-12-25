@@ -112,7 +112,7 @@ async def example_3(llm_client_limit: int = 2):
 async def example_4(llm_client_limit: int = 2):
     llm_client_limit = asyncio.Semaphore(llm_client_limit)
     batch_start = time.perf_counter()
-    request = ["A", "B", "C", "D", "E"]
+    request = ["A", "B", "D", "E"]
     task = [
         asyncio.wait_for(
             process_llm_client_1(request[0], llm_client_limit, batch_start), timeout=1.0
@@ -121,14 +121,10 @@ async def example_4(llm_client_limit: int = 2):
             process_llm_client_1(request[1], llm_client_limit, batch_start), timeout=1.0
         ),
         asyncio.wait_for(
-            process_llm_client_1(request[2], llm_client_limit, batch_start),
-            timeout=None,
+            process_llm_client_1(request[2], llm_client_limit, batch_start), timeout=0.9
         ),
         asyncio.wait_for(
-            process_llm_client_1(request[3], llm_client_limit, batch_start), timeout=0.9
-        ),
-        asyncio.wait_for(
-            process_llm_client_1(request[4], llm_client_limit, batch_start), timeout=0.7
+            process_llm_client_1(request[3], llm_client_limit, batch_start), timeout=0.7
         ),
     ]
     result = await asyncio.gather(*task)
