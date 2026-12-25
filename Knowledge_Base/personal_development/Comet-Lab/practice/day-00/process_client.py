@@ -122,7 +122,7 @@ async def process_llm_client_2(
                     status = "success"
                 except TimeoutError:
                     result = None
-                    status = "timeout"
+                    status = f"Request {request} timed out after {timeout} seconds"
                 finally:
                     end_time = time.perf_counter()
                     relative_end = (
