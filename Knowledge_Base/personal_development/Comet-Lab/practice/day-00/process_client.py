@@ -112,6 +112,7 @@ async def process_llm_client_2(
                     else "N/A"
                 )
                 
+                result = await asyncio.wait_for(run(), timeout=1.0)
                 return await run()
         else:
             return await run()
