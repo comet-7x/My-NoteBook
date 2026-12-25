@@ -105,56 +105,47 @@ async def process_llm_client_2(
     async def execute_run():
         if limit is not None:
             async with limit:
-                start_time = time.perf_counter()
-                relative_start = (
-                    f"{(start_time - batch_start):.3f}"
-                    if batch_start is not None
-                    else "N/A"
-                )
-                if request == "A" or request == "B":
-                    timeout = 1.0
-                elif request == "D":
-                    timeout = 1.5
-                elif request == "E":
-                    timeout = 0.7
-                else:
-                    timeout = None
-                result = await asyncio.wait_for(run(), timeout=timeout)
-                end_time = time.perf_counter()
-                relative_end = (
-                    f"{(end_time - batch_start):.3f}"
-                    if batch_start is not None
-                    else "N/A"
-                )
-                print(
-                    f"Request {request} started at {relative_start}, ended at {relative_end}"
-                )
-                return result
+                try:
+                    start_time = time.perf_counter()
+                    relative_start = (
+                        f"{(start_time - batch_start):.3f}"
+                        if batch_start is not None
+                        else "N/A"
+                    )
+                    if request == "A" or request == "B":
+                        timeout = 1.0
+                    elif request == "D":
+                        timeout = 1.5
+                    elif request == "E":
+                        timeout = 0.7
+                    else:
+                        timeout = None
+                    result = await asyncio.wait_for(run(), timeout=timeout)
+                    end_time = time.perf_counter()
+                    relative_end = (
+                        f"{(end_time - batch_start):.3f}"
+                        if batch_start is not None
+                        else "N/A"
+                    )
+                    print(
+                        f"Request {request} started at {relative_start}, ended at {relative_end}"
+                    )
+                    return result
+                except TimeoutError:
+                    end_time = time.perf_counter()
+                    relative_end = (
+                        f"{(end_time - batch_start):.3f}"
+                        if batch_start is not None
+                        else "N/A"
+                    )
+                    print(
+                        f"Request {request} started at {relative_start}, ended at {relative_end}"
+                    )
+                    return None
         else:
             return await run()
 
-    if limit is not None:
-        async with limit:
-            if request == "A" or request == "B":
-                try:
-                    return await asyncio.wait_for(run(), timeout=1.0)
-                except TimeoutError:
-                    print(f"Timeout occurred for request {request}")
-                    return None
-            elif request == "D":
-                try:
-                    return await asyncio.wait_for(run(), timeout=1.5)
-                except TimeoutError:
-                    print(f"Timeout occurred for request {request}")
-                    return None
-            elif request == "E":
-                try:
-                    return await asyncio.wait_for(run(), timeout=0.7)
-                except TimeoutError:
-                    print(f"Timeout occurred for request {request}")
-                    return None
-    else:
-        return await run()
+    return await execute_run()
 
 
 async def example_1():
@@ -214,6 +205,23 @@ async def example_4(llm_client_limit: int = 2):
     return result
 
 
+async def example_5(llm_client_limit: int = 2):
+    llm_client_limit = asyncio.Semaphore(llm_client_limit)
+    batch_start = time.perf_counter()
+    request = ["A", "B", "D", "E"]
+    task = [
+        process_llm_client_2(request[0], llm_client_limit, batch_start),
+        process_llm_client_2(request[1], llm_client_limit, batch_start),
+        process_llm_client_2(request[2], llm_client_limit, batch_start),
+        process_llm_client_2(request[3], llm_client_limit, batch_start),
+    ]
+    result = await asyncio.gather(*task)
+    batch_end = time.perf_counter()
+    batch_runtime = batch_end - batch_start
+    print(f"Example 4 started at {batch_start}, runtime={batch_runtime:.2f} seconds")
+    return result
+
+
 if __name__ == "__main__":
     # a = asyncio.run(example_1())
     # print(a)
@@ -221,5 +229,7 @@ if __name__ == "__main__":
     # print(b)
     # c = asyncio.run(example_3(2))
     # print(c)
-    d = asyncio.run(example_4(2))
-    print(d)
+    # d = asyncio.run(example_4(2))
+    # print(d)
+    e = asyncio.run(example_5(2))
+    print(e)
