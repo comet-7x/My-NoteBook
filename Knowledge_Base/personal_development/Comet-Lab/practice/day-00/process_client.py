@@ -2,14 +2,21 @@ import asyncio
 import time
 
 
-async def process_llm_client(request: str, limit: asyncio.Semaphore | None = None):
+async def process_llm_client(
+    request: str,
+    limit: asyncio.Semaphore | None = None,
+    batch_start: float | None = None,
+):
     async def run():
         start_time = time.perf_counter()
         await asyncio.sleep(0.3)
         end_time = time.perf_counter()
         runtime = end_time - start_time
         print(
-            f"Processed request '{request}' in {runtime:.2f} seconds, start_time={start_time}, end_time={end_time}"
+            f"batch_start={batch_start}, runtime={runtime:.2f}, "
+            f"start_time={start_time}, end_time={end_time}, ",
+            f"relative_start={start_time - batch_start if batch_start is not None else 'N/A'}, "
+            f"relative_end={end_time - batch_start if batch_start is not None else 'N/A'}",
         )
         return f"reply-{request}"
 
@@ -25,12 +32,12 @@ async def recieve_input_request(request: list[str]):
 
 
 async def example_1():
-    start_time = time.time()
+    start_time = time.perf_counter()
     request = ["A", "B", "C", "D", "E"]
     task = [process_llm_client(r) for r in request]
     # asyncio.gather会自动将传入的协程列表转换为任务并并发执行，返回每个任务的结果列表
     result = await asyncio.gather(*task)
-    end_time = time.time()
+    end_time = time.perf_counter()
     runtime = end_time - start_time
     print(f"Example 1 started at {start_time}, runtime={runtime:.2f} seconds")
     return result
@@ -38,12 +45,12 @@ async def example_1():
 
 async def example_2(llm_client_limit: int = 2):
     llm_client_limit = asyncio.Semaphore(llm_client_limit)
-    start_time = time.time()
+    start_time = time.perf_counter()
     request = ["F", "G", "H", "I", "J"]
     task = [asyncio.create_task(process_llm_client(r)) for r in request]
     async with llm_client_limit:
         result = await asyncio.gather(*task)
-    end_time = time.time()
+    end_time = time.perf_counter()
     runtime = end_time - start_time
     print(f"Example 2 started at {start_time}, runtime={runtime:.2f} seconds")
     return result
@@ -51,15 +58,16 @@ async def example_2(llm_client_limit: int = 2):
 
 async def example_3(llm_client_limit: int = 2):
     llm_client_limit = asyncio.Semaphore(llm_client_limit)
-    start_time = time.time()
+    batch_start = time.perf_counter()
     request = ["F", "G", "H", "I", "J"]
     task = [
-        asyncio.create_task(process_llm_client(r, llm_client_limit)) for r in request
+        asyncio.create_task(process_llm_client(r, llm_client_limit, batch_start))
+        for r in request
     ]
     result = await asyncio.gather(*task)
-    end_time = time.time()
-    runtime = end_time - start_time
-    print(f"Example 3 started at {start_time}, runtime={runtime:.2f} seconds")
+    batch_end = time.perf_counter()
+    batch_runtime = batch_end - batch_start
+    print(f"Example 3 started at {batch_start}, runtime={batch_runtime:.2f} seconds")
     return result
 
 
