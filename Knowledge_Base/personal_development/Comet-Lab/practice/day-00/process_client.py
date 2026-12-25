@@ -121,8 +121,8 @@ async def process_llm_client_2(
                     result = await asyncio.wait_for(run(), timeout=timeout)
                     status = "success"
                 except TimeoutError:
-                    result = None
-                    status = f"Request {request} timed out after {timeout} seconds"
+                    result = f"Request {request} timed out after {timeout} seconds"
+                    status = "timeout"
                 finally:
                     end_time = time.perf_counter()
                     relative_end = (
@@ -149,8 +149,8 @@ async def process_llm_client_2(
                 result = await asyncio.wait_for(run(), timeout=timeout)
                 status = "success"
             except TimeoutError:
-                status = f"Request {request} timed out after {timeout} seconds"
-                result = None
+                result = f"Request {request} timed out after {timeout} seconds"
+                status = "timeout"
             finally:
                 end_time = time.perf_counter()
                 relative_end = (
