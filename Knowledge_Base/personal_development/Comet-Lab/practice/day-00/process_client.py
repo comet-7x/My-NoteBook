@@ -105,6 +105,12 @@ async def process_llm_client_2(
     async def execute_run():
         if limit is not None:
             async with limit:
+                start_time = time.perf_counter()
+                relative_start = (
+                    f"{(start_time - batch_start):.3f}"
+                    if batch_start is not None
+                    else "N/A"
+                )
                 
                 return await run()
         else:
