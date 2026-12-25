@@ -133,14 +133,14 @@ async def process_llm_client_2(
                     print(
                         f"Request {request} started at {relative_start}, ended at {relative_end}"
                     )
-                    return {
-                        "request": request,
-                        "relative_start": relative_start,
-                        "relative_end": relative_end,
-                        "runtime": end_time - start_time,
-                        "status": "success" if result is not None else "timeout",
-                        "result": result,
-                    }
+                return {
+                    "request": request,
+                    "relative_start": relative_start,
+                    "relative_end": relative_end,
+                    "runtime": end_time - start_time,
+                    "status": "success" if result is not None else "timeout",
+                    "result": result,
+                }
 
         else:
             return await run()
