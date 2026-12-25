@@ -111,8 +111,19 @@ async def process_llm_client_2(
                     if batch_start is not None
                     else "N/A"
                 )
-                
-                result = await asyncio.wait_for(run(), timeout=1.0)
+                if request == "A" or request == "B":
+                    timeout = 1.0
+                elif request == "D":
+                    timeout = 1.5
+                elif request == "E":
+                    timeout = 0.7
+                else:
+                    timeout = None
+                result = (
+                    await asyncio.wait_for(run(), timeout=timeout)
+                    if timeout is not None
+                    else await run()
+                )
                 return await run()
         else:
             return await run()
