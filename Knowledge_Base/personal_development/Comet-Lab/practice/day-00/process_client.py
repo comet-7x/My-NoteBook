@@ -121,7 +121,7 @@ async def example_4(llm_client_limit: int = 2):
             process_llm_client_1(request[1], llm_client_limit, batch_start), timeout=1.0
         ),
         asyncio.wait_for(
-            process_llm_client_1(request[2], llm_client_limit, batch_start), timeout=0.9
+            process_llm_client_1(request[2], llm_client_limit, batch_start), timeout=1.5
         ),
         asyncio.wait_for(
             process_llm_client_1(request[3], llm_client_limit, batch_start), timeout=0.7
