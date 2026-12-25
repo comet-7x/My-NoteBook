@@ -218,7 +218,7 @@ async def example_5(llm_client_limit: int = 2):
     result = await asyncio.gather(*task)
     batch_end = time.perf_counter()
     batch_runtime = batch_end - batch_start
-    print(f"Example 4 started at {batch_start}, runtime={batch_runtime:.2f} seconds")
+    print(f"Example 5 started at {batch_start}, runtime={batch_runtime:.2f} seconds")
     return result
 
 
