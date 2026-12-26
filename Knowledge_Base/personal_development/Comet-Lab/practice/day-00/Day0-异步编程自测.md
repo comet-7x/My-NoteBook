@@ -249,6 +249,7 @@ async def record(name, operation, budget, origin):
 | 丁 | 两条记录都正确，但列表末尾多了一条完全相同的 `sync` 记录 | |
 
 **我的作答**
+1. 
 
 ---
 
