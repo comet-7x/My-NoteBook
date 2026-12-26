@@ -92,7 +92,8 @@ async def fetch():
 async def relay():
 	try:
 	    return asyncio.wait_for(fetch(), timeout=0.2)
-	except as astncio.TimeoutError:
+	except as TimeoutError:
+		raise "request timeout after {}"
 	
 ```
 
