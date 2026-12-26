@@ -96,6 +96,9 @@ async def process_llm_client_2(
             await asyncio.sleep(0.4)
         elif request == "B":
             await asyncio.sleep(2.0)
+        if request == "C":
+            await asyncio.sleep(0.3)
+            raise RuntimeError(f"模拟服务异常 occurred for request {request}")
         elif request == "D":
             await asyncio.sleep(0.9)
         elif request == "E":
@@ -109,12 +112,13 @@ async def process_llm_client_2(
                 (start_time - batch_start) if batch_start is not None else None
             )
             result = await asyncio.wait_for(run(), timeout=timeout)
-            if request == "C":
-                raise RuntimeError(f"模拟服务异常 occurred for request {request}")
             status = "success"
         except TimeoutError:
             result = f"Request {request} timed out after {timeout} seconds"
             status = "timeout"
+        except RuntimeError as e:
+            result = str(e)
+            status = "error"
         finally:
             end_time = time.perf_counter()
             relative_end = (end_time - batch_start) if batch_start is not None else None
@@ -222,7 +226,7 @@ async def example_6(llm_client_limit: int = 2):
     batch_start = time.perf_counter()
     request = ["A", "B", "C", "D", "E"]
     task = [
-        asyncio.create_task(process_llm_client(r, llm_client_limit, batch_start))
+        asyncio.create_task(process_llm_client_2(r, llm_client_limit, batch_start))
         for r in request
     ]
     result = await asyncio.gather(*task)
