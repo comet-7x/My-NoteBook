@@ -98,7 +98,7 @@ async def process_llm_client_2(
             await asyncio.sleep(2.0)
         elif request == "C":
             await asyncio.sleep(0.3)
-            raise RuntimeError(f"模拟服务异常 occurred for request {request}")
+            raise RuntimeError("模拟服务异常")
         elif request == "D":
             await asyncio.sleep(0.9)
         elif request == "E":
