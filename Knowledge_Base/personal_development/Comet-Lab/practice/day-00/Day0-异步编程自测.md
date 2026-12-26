@@ -202,8 +202,30 @@ async def batch(gate):
 1. 甲：主协程在约第 0.1 秒观察到`quick()`函数抛出`RuntimeError`，`slow` 最终不能正常返回。它被取消，`asyncio.gather()`在什么0.1s时刻发起了取消，因为收到了`quick()`函数抛出的`RuntimeError`。乙：和甲没有区别，只是在`quick()`函数抛出`RuntimeError`时，主协程会捕获报错，最后等待0.6s后结束
 2. 第二题：
 ```python
-async de record(name, operation, budget, origin):
-	
+async def record(name, operation, budget, origin):
+	start_time = time.perf_counter()
+	try：
+		result = await asyncio.wait_for(operation(), budget)
+		status = "success"
+	except RuntimeError:
+		result = f"request {name} timeout after {budget}s"
+		status = "timeout"
+	except Exception as e:
+		result = f"request {name} faild: {e}"
+		status = "error"
+	finally:
+		end_time = time.perf_counter()
+		runtime = end_time - start_time
+		relative_start = (origin - start_time) if origin if not None else None
+		relative_end = (origin - end_time) if origin if not None else None
+	return {
+		"result": result,
+		"runtime": runtime,
+		"relative_start": relative_start,
+		"relative_end": relative_end,
+		"result": result,
+		"status": status
+	}
 ```
 
 ## 6　回归测试与变异测试
