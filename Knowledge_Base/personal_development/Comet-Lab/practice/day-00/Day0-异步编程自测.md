@@ -93,8 +93,12 @@ async def relay():
 	try:
 	    return asyncio.wait_for(fetch(), timeout=0.2)
 	except as TimeoutError:
-		raise "request timeout after {}"
-	
+		raise "request timeout after 0.2s"
+
+async def run()
+
+
+x = asyncio.run(relay())
 ```
 
 ## 3　两个名额限制了谁
