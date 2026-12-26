@@ -199,7 +199,8 @@ async def batch(gate):
 请附一句说明，操作中途结束时，哪些信息仍能被记录？代码里哪一段保证了这一点？
 
 **我的作答**
-1. 甲：主协程在约第 0.1 秒观察到`quick()`函数抛出`RuntimeError`，`slow` 最终不能正常返回。它被取消，`asyncio.gather()`在什么0.1s时刻发起了取消，因为收到了`quick()`函数抛出的`RuntimeError`。乙：
+1. 甲：主协程在约第 0.1 秒观察到`quick()`函数抛出`RuntimeError`，`slow` 最终不能正常返回。它被取消，`asyncio.gather()`在什么0.1s时刻发起了取消，因为收到了`quick()`函数抛出的`RuntimeError`。乙：和甲没有区别，只是在`quick()`函数抛出`RuntimeError`时，主协程会捕获报错，最后等待0.6s后结束
+2. 
 
 ## 6　回归测试与变异测试
 
