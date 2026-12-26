@@ -211,8 +211,7 @@ async def record(name, operation, budget, origin):
 		result = f"request {name} timeout after {budget}s"
 		status = "timeout"
 	except Exception as e:
-		result = f"request {name} faild: {e}"
-		status = "error"
+		raise f"request {name} faild: {e}"
 	finally:
 		end_time = time.perf_counter()
 		runtime = end_time - start_time
@@ -227,6 +226,8 @@ async def record(name, operation, budget, origin):
 		"status": status
 	}
 ```
+
+操作中途结束时，如果不是其他异常，那么会返回return里面的所有字段，由finally来兜底，如果是其他异常，那么没有返回值。
 
 ## 6　回归测试与变异测试
 
