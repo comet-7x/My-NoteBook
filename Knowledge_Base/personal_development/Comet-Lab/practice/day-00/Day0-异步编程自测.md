@@ -55,7 +55,7 @@ asyncio.run(batch())
 1. 刚执行完 `jobs = ...` 时，`read` 没有加`()`，那么只是函数名， `jobs[0]` 是一个协程对象；此时`done`依然是空列表
 2. 原样运行会报错`TypeError`，`gather`接受的是多个协程对象，此时传入的是一个列表，需要使用`*`解开列表推导式,正确做法是`asyncio.gather(*jobs)`
 3. 做法为`values = await asyncio.gather(*jobs)`；`done`为`["X", "Y"]`；`values`为`["x", "y"]`，因为是同时执行，所以done的内容和values的内容顺序是相同的，但是x和y的顺序可能调换
-4. 使用`asyncio.create_task(read("X", 0.3))`时，此时`jobs`是
+4. 使用`asyncio.create_task(read("X", 0.3))`时，此时`jobs`是一个包含协程任务`Task`的的任务列表，而原来只是协程函数列表；不是必须做这
 
 ## 2　等了一次以后拿到什么
 
