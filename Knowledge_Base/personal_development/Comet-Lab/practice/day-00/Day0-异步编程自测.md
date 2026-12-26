@@ -100,7 +100,7 @@ async def relay_old():
 async def relay():
 	try:
 	    return asyncio.wait_for(fetch(), timeout=0.2)
-	except as TimeoutError:
+	except TimeoutError:
 		raise "request timeout after 0.2s"
 
 async def relay_gate(gate):
@@ -108,7 +108,7 @@ async def relay_gate(gate):
 	with limit:
 		try:
 		    return asyncio.wait_for(fetch(), timeout=0.2)
-		except as TimeoutError:
+		except TimeoutError:
 			raise "request timeout after 0.2s"
 
 async def main()
