@@ -83,8 +83,17 @@ async def relay():
 最后假设甲和第三版各自的返回语句都放在 `async with gate` 中，`gate` 是一个有空位的信号量。比较两版释放许可时 `fetch` 的执行进度。
 
 **我的作答**
-```
+```python
+import asyncio
+async def fetch():
+    await asyncio.sleep(0.8)
+    return "OK"
 
+async def relay():
+	try:
+	    return asyncio.wait_for(fetch(), timeout=0.2)
+	except as astncio.TimeoutError:
+	
 ```
 
 ## 3　两个名额限制了谁
