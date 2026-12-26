@@ -262,5 +262,6 @@ def recent(xs, count):
 
 ## 相关笔记
 
+- [[Day0-异步编程自测|任务二 · 异步编程自测]]
 - [[Day0-编程基础速查|Day 0 编程基础速查 · 六题参考答案]]
 - [[Python_dataclass详解|Python dataclass]]
