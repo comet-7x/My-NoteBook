@@ -43,6 +43,8 @@ async def process_llm_client_1(
             await asyncio.sleep(0.4)
         elif request == "B":
             await asyncio.sleep(2.0)
+        elif request == "C":
+            await asyncio.sleep(0.3)
         elif request == "D":
             await asyncio.sleep(0.9)
         elif request == "E":
@@ -204,12 +206,19 @@ async def example_5(llm_client_limit: int = 2):
     llm_client_limit = asyncio.Semaphore(llm_client_limit)
     batch_start = time.perf_counter()
     request = ["A", "B", "D", "E"]
-    task = [
-        process_llm_client_2(request[0], llm_client_limit, batch_start),
-        process_llm_client_2(request[1], llm_client_limit, batch_start),
-        process_llm_client_2(request[2], llm_client_limit, batch_start),
-        process_llm_client_2(request[3], llm_client_limit, batch_start),
-    ]
+    task = [asyncio.create_task(process_llm_client(r)) for r in request]
+    result = await asyncio.gather(*task)
+    batch_end = time.perf_counter()
+    batch_runtime = batch_end - batch_start
+    print(f"Example 5 started at {batch_start}, runtime={batch_runtime:.2f} seconds")
+    return result
+
+
+async def example_6(llm_client_limit: int = 2):
+    llm_client_limit = asyncio.Semaphore(llm_client_limit)
+    batch_start = time.perf_counter()
+    request = ["A", "B", "C", "D", "E"]
+    task = [asyncio.create_task(process_llm_client(r)) for r in request]
     result = await asyncio.gather(*task)
     batch_end = time.perf_counter()
     batch_runtime = batch_end - batch_start
