@@ -95,12 +95,13 @@ async def relay():
 	except as TimeoutError:
 		raise "request timeout after 0.2s"
 
-async def relay_gate():
-	limit = asyncio.Semaphore(llm_client_limit)
-	try:
-	    return asyncio.wait_for(fetch(), timeout=0.2)
-	except as TimeoutError:
-		raise "request timeout after 0.2s"
+async def relay_gate(gate):
+	limit = asyncio.Semaphore(gate)
+	with limit:
+		try:
+		    return asyncio.wait_for(fetch(), timeout=0.2)
+		except as TimeoutError:
+			raise "request timeout after 0.2s"
 
 async def main()
 	x = await relay()
