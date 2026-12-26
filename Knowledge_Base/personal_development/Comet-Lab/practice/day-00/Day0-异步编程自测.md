@@ -89,6 +89,9 @@ async def fetch():
     await asyncio.sleep(0.8)
     return "OK"
 
+async def relay_old():
+	return asyncio.wait_for(fetch(), timeout=0.2)
+
 async def relay():
 	try:
 	    return asyncio.wait_for(fetch(), timeout=0.2)
@@ -110,6 +113,7 @@ async def main()
 res = asyncio.run(main())
 ```
 这一版；`main()`在等`relay`，`relay`在等`asyncio.wait_for`，`asyncio.wait_for`在等`fetch()`;
+两版释放许可时 `fetch` 的执行进度相等，因为后者此时是在一个有空位的信号量下运行
 
 ## 3　两个名额限制了谁
 
