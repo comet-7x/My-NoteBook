@@ -241,12 +241,12 @@ async def record(name, operation, budget, origin):
 1. 写一组 Python 断言检查上述约定。只需覆盖两种合法顺序和下表四种变化。合法结果都应通过，错误版本应触发断言失败，避免先发生取值错误。
 2. 用同一组断言分别检查四个版本。每次只引入表中所述的一处变化，原本的记录顺序固定为 `scan`、`sync`。在第三列写出最先失败的断言及原因。若某版全部通过，补充检查并重试。
 
-| 版本 | 实际发生的变化 | 哪项检查会失败，为什么 |
-| --- | --- | --- |
-| 甲 | 又调用了旧函数，返回 `["scan", "sync"]` | |
-| 乙 | `scan` 被标成 `"late"`，其余字段保持原样 | |
-| 丙 | `sync` 把原因写进 `state`，`detail` 变成 `None` | |
-| 丁 | 两条记录都正确，但列表末尾多了一条完全相同的 `sync` 记录 | |
+| 版本  | 实际发生的变化                                 | 哪项检查会失败，为什么                                                      |
+| --- | --------------------------------------- | ---------------------------------------------------------------- |
+| 甲   | 又调用了旧函数，返回 `["scan", "sync"]`           | 所有断言都失败                                                          |
+| 乙   | `scan` 被标成 `"late"`，其余字段保持原样            | `assert r["state"] = "late"`会失败                                  |
+| 丙   | `sync` 把原因写进 `state`，`detail` 变成 `None` | `assert r["state"] = "late`和`assert r["detail"] = "超过 0.5 秒"`会失败 |
+| 丁   | 两条记录都正确，但列表末尾多了一条完全相同的 `sync` 记录        | 无影响                                                              |
 
 **我的作答**
 ```python
@@ -254,6 +254,13 @@ required_fields = ["id", "state", "detail"]
 for r in rows:
 	for field in required_fields:
 		assert field in r
+
+for r in rows:
+	if r["id"] == "scan":
+		assert r["state"] = "ok"
+	if r["id"] == "sync":
+		assert r["state"] = "late"
+		assert r["detail"] = "超过 0.5 秒"
 
 ```
 
