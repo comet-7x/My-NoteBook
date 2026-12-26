@@ -101,7 +101,7 @@ async def main()
 
 res = asyncio.run(main())
 ```
-这一版；main()在等
+这一版；`main()`在等`relay`，`relay`在等`asyncio.wait_for`，`asyncio.wait_for`在等`fetch()`;
 
 ## 3　两个名额限制了谁
 
