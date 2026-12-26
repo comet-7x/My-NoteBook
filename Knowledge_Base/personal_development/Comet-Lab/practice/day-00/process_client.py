@@ -43,8 +43,6 @@ async def process_llm_client_1(
             await asyncio.sleep(0.4)
         elif request == "B":
             await asyncio.sleep(2.0)
-        elif request == "C":
-            await asyncio.sleep(0.3)
         elif request == "D":
             await asyncio.sleep(0.9)
         elif request == "E":
@@ -111,6 +109,8 @@ async def process_llm_client_2(
                 (start_time - batch_start) if batch_start is not None else None
             )
             result = await asyncio.wait_for(run(), timeout=timeout)
+            if request == "C":
+                raise RuntimeError(f"模拟服务异常 occurred for request {request}")
             status = "success"
         except TimeoutError:
             result = f"Request {request} timed out after {timeout} seconds"
@@ -130,7 +130,7 @@ async def process_llm_client_2(
             "result": result,
         }
 
-    if request == "A" or request == "B":
+    if request == "A" or request == "B" or request == "C":
         timeout = 1.0
     elif request == "D":
         timeout = 1.5
@@ -206,7 +206,10 @@ async def example_5(llm_client_limit: int = 2):
     llm_client_limit = asyncio.Semaphore(llm_client_limit)
     batch_start = time.perf_counter()
     request = ["A", "B", "D", "E"]
-    task = [asyncio.create_task(process_llm_client(r)) for r in request]
+    task = [
+        asyncio.create_task(process_llm_client(r, llm_client_limit, batch_start))
+        for r in request
+    ]
     result = await asyncio.gather(*task)
     batch_end = time.perf_counter()
     batch_runtime = batch_end - batch_start
@@ -218,11 +221,14 @@ async def example_6(llm_client_limit: int = 2):
     llm_client_limit = asyncio.Semaphore(llm_client_limit)
     batch_start = time.perf_counter()
     request = ["A", "B", "C", "D", "E"]
-    task = [asyncio.create_task(process_llm_client(r)) for r in request]
+    task = [
+        asyncio.create_task(process_llm_client(r, llm_client_limit, batch_start))
+        for r in request
+    ]
     result = await asyncio.gather(*task)
     batch_end = time.perf_counter()
     batch_runtime = batch_end - batch_start
-    print(f"Example 5 started at {batch_start}, runtime={batch_runtime:.2f} seconds")
+    print(f"Example 6 started at {batch_start}, runtime={batch_runtime:.2f} seconds")
     return result
 
 
@@ -235,5 +241,7 @@ if __name__ == "__main__":
     # print(c)
     # d = asyncio.run(example_4(2))
     # print(d)
-    e = asyncio.run(example_5(2))
-    print(e)
+    # e = asyncio.run(example_5(2))
+    # print(e)
+    f = asyncio.run(example_6(2))
+    print(f)
