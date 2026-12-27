@@ -52,7 +52,7 @@ asyncio.run(batch())
 4. 另起一次实验，把第一个元素改为 `asyncio.create_task(read("X", 0.3))`。在列表刚构造完、还未执行下一行时，这个元素的类型和调度状态与原版有何不同？第 3 问是否必须做这一步？
 
 **我的作答**
-1. 刚执行完 `jobs = ...` 时，`read` 没有加`()`，那么只是函数名， `jobs[0]` 是一个协程对象；此时`done`依然是空列表
+1. 刚执行完 `jobs = ...` 时，`read` 没有加`()`，那么是协程函数（Coroutine Function）， `jobs[0]` 是一个协程对象；此时`done`依然是空列表
 2. 原样运行会报错`TypeError`，`gather`接受的是多个协程对象，此时传入的是一个列表，需要使用`*`解开列表推导式,正确做法是`asyncio.gather(*jobs)`
 3. 做法为`values = await asyncio.gather(*jobs)`；`done`为`["Y", "X"]`；`values`为`["x", "y"]`，因为`done`的顺序由`asyncio.sleep`后的`append()`决定，而`values`的顺序由`asyncio.gather`传入的顺序决定
 4. 第一个元素改为 `asyncio.create_task(read("X", 0.3))`时，此时`jobs`是：
