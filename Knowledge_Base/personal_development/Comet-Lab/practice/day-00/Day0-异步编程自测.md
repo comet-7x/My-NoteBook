@@ -209,7 +209,7 @@ async def batch(gate):
 ```python
 async def record(name, operation, budget, origin):
 	start_time = time.perf_counter()
-	try：
+	try:
 		result = await asyncio.wait_for(operation(), budget)
 		status = "success"
 	except RuntimeError:
