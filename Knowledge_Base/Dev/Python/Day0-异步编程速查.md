@@ -7,7 +7,7 @@ aliases: [Day 0 任务二参考答案, asyncio 并发与超时速查]
 
 # Day 0 · 异步编程速查
 
-**Python 3.13 · 六题参考答案**　默认任务调度，单位为秒。纸上推演忽略调度与清理耗时。示例使用标准库 `asyncio` 和 `time`。
+**Python 3.13 · 六题参考答案**　默认任务调度，单位为秒。纸上推演忽略调度与清理耗时。短例假设已导入 `asyncio` 和 `time`。第 1～3 题中的 `read`、`fetch`、`send` 分别按各节描述执行。
 
 | 要查什么 | 先记住这一句 |
 | --- | --- |
@@ -24,7 +24,7 @@ aliases: [Day 0 任务二参考答案, asyncio 并发与超时速查]
 
 | 表达式 | 得到什么 | 此刻的调度状态 |
 | --- | --- | --- |
-| `read` | 协程函数 | 尚未调用 |
+| `read` | 协程函数 | 单独引用函数名不会发起调用 |
 | `read("X", 0.3)` | 协程对象 | 已创建，尚未调度 |
 | `asyncio.create_task(read("X", 0.3))` | Task | 已安排执行。按本题默认调度，当前任务还没让出控制权，X 尚未进入函数体 |
 
@@ -57,11 +57,11 @@ async def relay():
 
 调用方等 `relay`，`relay` 等 `wait_for`，由后者等待并限时执行 `fetch`。换成耗时 0.05 秒的 `fetch`，第三版直接交回 `"OK"`。
 
-**如果返回语句在 `async with gate` 内**，离开该块时归还许可。甲在 `fetch` 启动前就归还。第三版先等请求完成或取消收尾，再归还。长请求中，`fetch` 收到 `CancelledError`，调用方收到 `TimeoutError`。若取消清理还要 0.05 秒，许可可能到约 0.25 秒才归还。见 [wait_for 的取消行为](https://docs.python.org/3.13/library/asyncio-task.html#asyncio.wait_for)。
+**如果返回语句在 `async with gate` 内**，从取得许可起算，离开该块时归还许可。甲在 `fetch` 启动前就归还。第三版先等请求完成或取消收尾，再归还。长请求中，`fetch` 收到 `CancelledError`，调用方收到 `TimeoutError`。若取消清理还要 0.05 秒，许可可能到约 0.25 秒才归还。见 [wait_for 的取消行为](https://docs.python.org/3.13/library/asyncio-task.html#asyncio.wait_for)。
 
 ## 3 并发上限与许可
 
-每次 `send()` 耗时 0.3 秒。每批四条，信号量初值为 2。两批实验同时启动。
+每次 `send()` 耗时 0.3 秒。每批四条，信号量初值为 2。涉及两批时，两批同时启动。
 
 | 许可由谁申请 | 全部请求合计申请次数 | 服务峰值 | 总耗时 |
 | --- | ---: | ---: | ---: |
@@ -114,7 +114,7 @@ async def batch(gate):
 | 甲，主协程未捕获 | `await gather(...)` 抛错，`slow` 尚未结束 | `main` 异常退出，`asyncio.run` 在关闭循环前请求取消并等待剩余任务。这里 `slow` 被取消 |
 | 乙，捕获后再等 0.6 秒 | 同样抛错，`main` 捕获 | `slow` 在约 0.5 秒正常返回，`main` 在约 0.7 秒退出 |
 
-默认 `gather` 立即传播首个异常，其他请求可以继续。主协程即使正常提前返回，[运行器清理](https://github.com/python/cpython/blob/3.13/Lib/asyncio/runners.py#L60-L74)也会处理未完成的任务。若希望等待并收集每项结果和异常，可用 `return_exceptions=True`，仍按输入顺序排列。检查结果时，`except Exception` 或 `isinstance(x, Exception)` 都不会涵盖 [CancelledError](https://docs.python.org/3.13/library/asyncio-exceptions.html#asyncio.CancelledError)。
+默认 `gather` 在全部成功时等齐结果，遇到首个异常时立即传播，其他请求可以继续。主协程即使正常提前返回，[运行器清理](https://github.com/python/cpython/blob/3.13/Lib/asyncio/runners.py#L60-L74)也会处理未完成的任务。若希望等待并收集每项结果和异常，可用 `return_exceptions=True`，仍按输入顺序排列。捕获取消时要注意，`except Exception` 捕获不到 `asyncio.CancelledError`。检查返回列表时，`isinstance(x, Exception)` 也会漏掉 [CancelledError](https://docs.python.org/3.13/library/asyncio-exceptions.html#asyncio.CancelledError)。
 
 **单条请求的参考实现**　调用方已取得许可。`operation` 是无参异步函数，题设约定它不会自行抛出 `TimeoutError`，业务错误为 `RuntimeError`。
 
@@ -169,7 +169,7 @@ async def record(name, operation, budget, origin):
 
 **回归测试**固定曾出错的输入和正确预期，防止旧错重现。**变异测试**保持测试不变，故意改变实现，看测试能否发现变化。本题用四份错误输出模拟四种变异，每次只换一种。
 
-已知 `rows` 应含两条记录，顺序任意，可有额外字段。下面在原答基础上补查列表类型和 ID 组成。
+`scan` 成功返回 `None`，`sync` 在 0.5 秒超时。两条记录顺序任意，可有额外字段。下面的加强版在原答上补查列表类型和 ID 组成。得到 `rows` 后调用 `check_rows(rows)`。
 
 ```python
 def check_rows(rows):
@@ -178,6 +178,7 @@ def check_rows(rows):
     for r in rows:
         assert isinstance(r, dict)
         assert {"id", "state", "detail"} <= r.keys()
+        assert isinstance(r["id"], str)
 
     assert {r["id"] for r in rows} == {"scan", "sync"}
     for r in rows:
@@ -196,6 +197,8 @@ def check_rows(rows):
 | 乙，scan 标成 late | `r["state"] == "ok"` | 按 ID 进入 scan 分支，实际状态为 late |
 | 丙，sync 的状态写成原因 | `r["state"] == "late"` | 状态先失败，后面的详情检查没执行 |
 | 丁，多一条 sync | `len(rows) == 2` | 实际有三条，还未进入循环 |
+
+`<=` 在这里判断必需字段集合是否为字典键的子集，允许有额外字段。先检查键，再读 `r["id"]`，缺键就会在断言处停下。
 
 **为什么同时检查长度和 ID？** 两条 `sync` 能通过长度检查，三条 `scan, sync, sync` 能通过集合检查。两项一起用，才保证本题两个 ID 各出现一次。
 
