@@ -29,8 +29,17 @@ aliases:
 ## 3. 内部执行流程
 ```mermaid
 flowchart TB
-    A[输入text] --> B[text非空判断]
-    B --> C[]
+	subgraph 输入校验阶段
+		direction TB
+        A[输入text] --> B[text非空判断]
+    end
+    
+    subgraph 文档切片阶段
+	    direction TB
+    end
+    subgraph 结果返回阶段
+	    direction TB
+	end
 ```
 
 
