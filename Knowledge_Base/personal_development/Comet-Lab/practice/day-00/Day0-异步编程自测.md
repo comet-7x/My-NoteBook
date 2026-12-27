@@ -212,24 +212,27 @@ async def record(name, operation, budget, origin):
 	try:
 		result = await asyncio.wait_for(operation(), budget)
 		status = "success"
-	except RuntimeError:
-		result = f"request {name} timeout after {budget}s"
+	except asyncio.TimeoutError: 
+		error = f"request {name} timeout after {budget}s" 
 		status = "timeout"
-	except Exception as e:
-		raise f"request {name} faild: {e}"
+	except Exception as exc:
+        error = f"request {name} failed: {exc}"
+        status = "failed"
+        raise RuntimeError(error) from exc
 	finally:
 		end_time = time.perf_counter()
 		runtime = end_time - start_time
-		relative_start = (origin - start_time) if origin if not None else None
-		relative_end = (origin - end_time) if origin if not None else None
+		relative_start = (start_time - origin) if origin if not None else None
+		relative_end = (end_time - origin) if origin if not None else None
 	return {
-		"result": result,
-		"runtime": runtime,
-		"relative_start": relative_start,
-		"relative_end": relative_end,
-		"result": result,
-		"status": status
-	}
+        "name": name,
+        "result": result,
+        "error": error,
+        "status": status,
+        "runtime": runtime,
+        "relative_start": relative_start,
+        "relative_end": relative_end,
+    }
 ```
 
 操作中途结束时，如果不是其他异常，那么会返回return里面的所有字段，由finally来兜底，如果是其他异常，那么没有返回值。
