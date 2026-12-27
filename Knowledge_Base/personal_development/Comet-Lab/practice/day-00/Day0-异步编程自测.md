@@ -123,11 +123,11 @@ res = asyncio.run(main())
 两版释放许可时 `fetch` 的执行进度相等，因为后者此时是在一个有空位的信号量下运行
 补充理解：
 
-| 返回语句                                                | 约何时释放许可 | 释放时 fetch 处于什么状态 |
-| --------------------------------------------------- | ------- | ---------------- |
-| `return asyncio.wait_for(fetch(), 0.2)`             | 0.0s    | 尚未执行             |
-| `return await asyncio.wait_for(fetch(), 0.2)`       | 0.2s    | 超时报错             |
-| `return await asyncio.wait_for(await fetch(), 0.2)` | 0.8s    | 已经执行完成返回结果       |
+| 返回语句                                                | 约何时释放许可 | 释放时 fetch 处于什么状态 | 调用方收到的结果 |
+| --------------------------------------------------- | ------- | ---------------- | -------- |
+| `return asyncio.wait_for(fetch(), 0.2)`             | 0.0s    | 尚未执行             | 协程对象     |
+| `return await asyncio.wait_for(fetch(), 0.2)`       | 0.2s    | 已被取消             |          |
+| `return await asyncio.wait_for(await fetch(), 0.2)` | 0.8s    | 正常完成             |          |
 
 
 ## 3　两个名额限制了谁
