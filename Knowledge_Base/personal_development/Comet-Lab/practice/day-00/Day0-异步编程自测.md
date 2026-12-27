@@ -229,25 +229,24 @@ async def batch(gate):
 2. 第二题：
 ```python
 async def record(name, operation, budget, origin):
-	start_time = time.perf_counter()
-	result = None
-	error = None
-	status = "failed"
-	try:
-		result = await asyncio.wait_for(operation(), budget)
-		status = "success"
-	except asyncio.TimeoutError: 
-		error = f"request {name} timeout after {budget}s" 
-		status = "timeout"
-	except Exception as exc:
+    start_time = time.perf_counter()
+    result = None
+    error = None
+    status = "failed"
+    try:
+        result = await asyncio.wait_for(operation(), budget)
+        status = "success"
+    except asyncio.TimeoutError:
+        error = f"request {name} timeout after {budget}s"
+        status = "timeout"
+    except RuntimeError as exc:
         error = f"request {name} failed: {exc}"
-        status = "failed"
-	finally:
-		end_time = time.perf_counter()
-		runtime = end_time - start_time
-		relative_start = (start_time - origin) if origin is not None else None
-		relative_end = (end_time - origin) if origin is not None else None
-	return {
+    finally:
+        end_time = time.perf_counter()
+        runtime = end_time - start_time
+        relative_start = (start_time - origin) if origin is not None else None
+        relative_end = (end_time - origin) if origin is not None else None
+    return {
         "name": name,
         "result": result,
         "error": error,
@@ -259,6 +258,7 @@ async def record(name, operation, budget, origin):
 ```
 
 操作中途结束时，如果不是其他异常，那么会返回return里面的所有字段，由finally来兜底，如果是其他异常，那么没有返回值。
+> `finally` 保证执行计时代码。未处理的异常继续向外传播时，函数不会执行最后的 `return`，调用方也就拿不到结构化记录。
 
 ## 6　回归测试与变异测试
 

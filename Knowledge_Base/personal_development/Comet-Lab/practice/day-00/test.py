@@ -31,10 +31,10 @@ async def record(name, operation, budget, origin):
     try:
         result = await asyncio.wait_for(operation(), budget)
         status = "success"
-    except TimeoutError:
+    except asyncio.TimeoutError:
         error = f"request {name} timeout after {budget}s"
         status = "timeout"
-    except Exception as exc:
+    except RuntimeError as exc:
         error = f"request {name} failed: {exc}"
         status = "failed"
     finally:
