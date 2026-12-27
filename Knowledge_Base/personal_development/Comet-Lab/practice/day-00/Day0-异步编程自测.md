@@ -283,6 +283,8 @@ async def record(name, operation, budget, origin):
 ```python
 required_fields = ["id", "state", "detail"]
 for r in rows:
+for k,v in r.items():
+
 	for field in required_fields:
 		assert field in r
 
