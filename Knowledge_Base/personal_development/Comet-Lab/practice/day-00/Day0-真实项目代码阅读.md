@@ -13,11 +13,11 @@ aliases:
 
 ## 基本信息
 
-- 项目名称：comet-rag
-- 模块名称：
-- 函数名称：
-- 函数用途：
-- 是否曾借助 AI 编写：
+- 项目名称：`comet-rag`
+- 模块名称：`comet_rag/engines/chunkers/recursive.py/RecursiveChunker`
+- 函数名称：`split()`
+- 函数用途：对输入的文本进行递归切片，切成多份`ChunkDraft`
+- 是否曾借助 AI 编写：最开始的`RecursiveChunker`模块是照搬别人的写法，然后让AI带着我完善，后续完全是AI去完善写的。
 
 ## 1. 调用关系
 
