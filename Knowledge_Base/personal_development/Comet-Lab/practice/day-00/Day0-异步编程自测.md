@@ -91,7 +91,7 @@ async def relay():
 ```python
 import asyncio
 
-limit = asyncio.Semaphore(gate)
+limit = asyncio.Semaphore(1)
 
 async def fetch():
     await asyncio.sleep(0.8)
@@ -106,10 +106,10 @@ async def relay():
 	except TimeoutError:
 		raise TimeoutError("request timeout after 0.2s")
 
-async def relay_gate(gate = limit):
+async def relay_gate(gate: asyncio.Semaphore = asyncio.Semaphore(1)):
 	async with limit:
 		try:
-		    return asyncio.wait_for(fetch(), timeout=0.2)
+		    return await asyncio.wait_for(fetch(), timeout=0.2)
 		except TimeoutError:
 			raise TimeoutError("request timeout after 0.2s")
 
@@ -121,6 +121,14 @@ res = asyncio.run(main())
 ```
 这一版；`main()`在等`relay`，`relay`在等`asyncio.wait_for`，`asyncio.wait_for`在等`fetch()`;
 两版释放许可时 `fetch` 的执行进度相等，因为后者此时是在一个有空位的信号量下运行
+补充理解：
+
+| 返回语句                                                | 约何时释放许可 | 释放时 fetch 处于什么状态 |
+| --------------------------------------------------- | ------- | ---------------- |
+| `return asyncio.wait_for(fetch(), 0.2)`             | 0.0s    | 尚未执行             |
+| `return await asyncio.wait_for(fetch(), 0.2)`       | 0.2s    | 超时报错             |
+| `return await asyncio.wait_for(await fetch(), 0.2)` | 0.8s    | 已经执行完成返回结果       |
+
 
 ## 3　两个名额限制了谁
 
