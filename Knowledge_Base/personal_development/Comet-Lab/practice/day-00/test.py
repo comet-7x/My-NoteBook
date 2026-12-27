@@ -26,6 +26,7 @@ rows = [
 required_fields = ["id", "state", "detail"]
 
 for r in rows:
+    assert isinstance(r, dict)
     keys = r.keys()
     assert all(field in keys for field in required_fields)
 
