@@ -19,6 +19,40 @@ def recent(xs: list, count: int):
     return xs[-count:] if count > 0 else []
 
 
+import asyncio
+import time
+
+
+async def record(name, operation, budget, origin):
+    start_time = time.perf_counter()
+    result = None
+    error = None
+    status = "failed"
+    try:
+        result = await asyncio.wait_for(operation(), budget)
+        status = "success"
+    except TimeoutError:
+        error = f"request {name} timeout after {budget}s"
+        status = "timeout"
+    except Exception as exc:
+        error = f"request {name} failed: {exc}"
+        status = "failed"
+    finally:
+        end_time = time.perf_counter()
+        runtime = end_time - start_time
+        relative_start = (start_time - origin) if origin is not None else None
+        relative_end = (end_time - origin) if origin is not None else None
+    return {
+        "name": name,
+        "result": result,
+        "error": error,
+        "status": status,
+        "runtime": runtime,
+        "relative_start": relative_start,
+        "relative_end": relative_end,
+    }
+
+
 if __name__ == "__main__":
     try:
         a = Message(Role.USER, "Hi")

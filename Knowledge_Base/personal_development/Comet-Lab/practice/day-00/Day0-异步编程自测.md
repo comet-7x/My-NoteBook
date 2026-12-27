@@ -242,7 +242,6 @@ async def record(name, operation, budget, origin):
 	except Exception as exc:
         error = f"request {name} failed: {exc}"
         status = "failed"
-        raise RuntimeError(error) from exc
 	finally:
 		end_time = time.perf_counter()
 		runtime = end_time - start_time
