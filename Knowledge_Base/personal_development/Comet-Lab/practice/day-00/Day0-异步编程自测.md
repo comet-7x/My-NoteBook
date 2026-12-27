@@ -7,6 +7,9 @@ aliases: [Day 0 任务二复盘与自测]
 
 # Day 0 · 异步编程自测
 
+> [!tip] 直接复习请看 [[Day0-异步编程速查|六题参考答案与速查]]
+> 重做时先看题面，再展开核对。折叠区保留了我的实验和评审后的订正。[[#本轮复盘|本轮复盘]]记录了哪些地方用过提示、哪些还需独立复测。
+
 ## 这次在哪里卡住了
 
 | 练习中实际遇到的现象 | 要复习的知识 | 自测 |
@@ -22,13 +25,13 @@ aliases: [Day 0 任务二复盘与自测]
 
 ## 怎么做
 
-- 六题互相独立。先做第 1 题，可以分几次完成。直接填表或写在各题的「我的作答」下，写代码也可以另存并在这里留下文件名。
+- 六题互相独立。先做第 1 题，可以分几次完成。可以另写推演或代码，再与折叠区逐项核对。
 - 使用 Python 3.13，已导入 `asyncio` 和 `time`。每次推演从全新对象开始，使用默认任务调度。时间单位为秒，纸上推演忽略调度和清理耗时，等待期间其他任务可以运行。
 - 第 1～4 题先推演，再按需运行。第 5 题写一个小函数，第 6 题写测试。可以查文档，卡住时记下最后能确定的一步。做完后标一下哪些地方查过资料或用过提示。
 
 ## 1　提交一批请求
 
-先推演 `asyncio.run(batch())` 的返回值或异常，再按需运行核对。忽略退出时的警告。若要运行，请在脚本开头加上 `import asyncio`。
+先推演 `asyncio.run(batch())` 的返回值或异常，再按需运行核对。忽略退出时的警告。若实际运行，观察函数的返回值或异常，原脚本没有 `print`。
 
 ```python
 async def batch():
@@ -51,16 +54,17 @@ asyncio.run(batch())
 3. 只改 `values = ...` 这一行，继续用 `gather` 让两次读取并发完成。写法要适用于任意长度的 `jobs`。写出改后的这一行、最终的 `done` 和 `values`，分别解释两个列表的顺序。
 4. 另起一次实验，把第一个元素改为 `asyncio.create_task(read("X", 0.3))`。在列表刚构造完、还未执行下一行时，这个元素的类型和调度状态与原版有何不同？第 3 问是否必须做这一步？
 
-**我的作答**
-1. 刚执行完 `jobs = ...` 时，`read` 没有加`()`，那么是协程函数（Coroutine Function）， `jobs[0]` 是一个协程对象；此时`done`依然是空列表
-2. 原样运行会报错`TypeError`，`gather`接受多个可等待对象（Awaitable），其中包括协程对象和 Task，此时传入的是一个列表，需要使用`*`解开列表推导式,正确做法是`asyncio.gather(*jobs)`
-3. 做法为`values = await asyncio.gather(*jobs)`；`done`为`["Y", "X"]`；`values`为`["x", "y"]`，因为`done`的顺序由`asyncio.sleep`后的`append()`决定，而`values`的顺序由`asyncio.gather`传入的顺序决定
-4. 第一个元素改为 `asyncio.create_task(read("X", 0.3))`时，此时`jobs`是：
-
-| 版本  | 对象                                    | `jobs[0]` | `jobs[1]` |
-| --- | ------------------------------------- | --------- | --------- |
-| 原版  | `read("X", 0.3)`                      | Coroutine | Coroutine |
-| 修改后 | `asyncio.create_task(read("X", 0.3))` | Task      | Coroutine |
+> [!success]- 核对 · 任务何时开始，结果如何排列
+> 1. `read` 是协程函数。调用它两次生成两个协程对象，尚未调度，`done == []`。
+> 2. `gather(jobs)` 只收到一个位置参数，即整个列表。列表不可等待，这里抛出 `TypeError`。原题用列表字面量构造 `jobs`，`*jobs` 负责在调用处展开其中的元素。
+> 3. 改成 `values = await asyncio.gather(*jobs)`。Y 在约第 0.1 秒追加，X 在约第 0.3 秒追加。最终返回 `(["Y", "X"], ["x", "y"])`。前者按完成顺序，后者按传入顺序。
+>
+> | 列表刚建好时 | `jobs[0]` | `jobs[1]` |
+> | --- | --- | --- |
+> | 原版 | 协程对象，未调度 | 协程对象，未调度 |
+> | 只对 X 调用 `create_task` | Task，已安排执行 | 协程对象，未调度 |
+>
+> 默认调度下，执行到这里还没让出控制权，X 的函数体尚未开始。第 3 问无须手动创建 Task，`gather` 会调度收到的协程对象。
 
 ## 2　等了一次以后拿到什么
 
@@ -73,67 +77,74 @@ async def relay():
     return asyncio.wait_for(fetch(), timeout=0.2)
 ```
 
-本题只在纸上推演。在一个正在运行的异步函数里执行 `x = await relay()`。从执行这行开始计时，在赋值完成或抛出异常时观察，不再等待或调度 `x`。分别考虑下面两版，乙只替换甲的返回语句。
+甲乙两版先在纸上推演。在一个正在运行的异步函数里执行 `x = await relay()`。从执行这行开始计时，在赋值完成或抛出异常时观察，不再等待或调度 `x`。分别考虑下面两版，乙只替换甲的返回语句。
 
 - **甲**　保留原代码。
 - **乙**　改为 `return asyncio.wait_for(await fetch(), timeout=0.2)`。
 
-| 版本  | 传给 wait_for 的第一个实参是什么 | 观察时 fetch 已执行到哪一步 | x 的值或对象类型，若未赋值则写出异常 | 到观察时约经过几秒 |
-| --- | --------------------- | ----------------- | ------------------- | --------- |
-| 甲   | 一个协程对象                | 等待执行              | 超时报错                | 0.2s      |
-| 乙   | 协程对象的返回值OK            | 已经返回结果            | OK                  | 0.8s      |
+每版写出传给 `wait_for` 的第一个实参、此时 `fetch` 的进度、调用方得到的对象或异常、经过的时间。
 
 再写第三版。只改 `relay` 的返回语句。调用方仍只执行一次 `await relay()`，要求 `fetch` 在 0.2 秒内完成时交回它的业务结果，超过限额则及时中止并向调用方抛出超时异常。解释这一版里谁在等待谁。
 
 最后假设甲和第三版各自的返回语句都放在 `async with gate` 中，`gate` 是一个有空位的信号量。比较两版释放许可时 `fetch` 的执行进度。
 
-**我的作答**
-```python
-import asyncio
+> [!success]- 订正 · 原乙与双重 await 变式只差一个词
+> 用 `wait_for` 简写 `asyncio.wait_for`。每行只执行一次 `x = await relay()`。最后一列也表示把对应返回语句放进有空位的 `async with gate` 后，从拿到许可到归还所用的时间。
+>
+> | 版本及返回语句 | 首个实参 | 归还时的 `fetch` | 调用方观察到的结果 | 约耗时 |
+> | --- | --- | --- | --- | ---: |
+> | 甲 · `return wait_for(fetch(), 0.2)` | 协程对象 | 尚未启动 | 未启动的 `wait_for` 协程 | 0 秒 |
+> | 乙 · `return wait_for(await fetch(), 0.2)` | `"OK"` | 已返回 | 未启动的 `wait_for` 协程 | 0.8 秒 |
+> | 第三版 · `return await wait_for(fetch(), 0.2)` | 协程对象 | 已因取消退出 | `TimeoutError` | 0.2 秒 |
+> | 额外变式 · `return await wait_for(await fetch(), 0.2)` | `"OK"` | 已返回 | `TypeError` | 0.8 秒 |
+>
+> **我最容易混淆的地方**　原乙先算出实参 `"OK"`。这只是传给 `wait_for` 的值。调用方得到的是新建的协程。额外变式在外面又写了 `await`，才会执行 `wait_for` 并发现字符串不可等待。
+>
+> **只改一行**　第三版写 `return await asyncio.wait_for(fetch(), timeout=0.2)`。调用方等 `relay`，`relay` 等 `wait_for`，后者等待并限制 `fetch`。若 `fetch` 只需 0.05 秒，调用方得到 `"OK"`。
+>
+> 甲几乎立即归还许可。第三版在请求完成或取消收尾后归还。有空位只能说明不用排队。真实取消若还需 0.05 秒清理，归还时刻可能在约 0.25 秒。
 
-limit = asyncio.Semaphore(1)
-
-async def fetch():
-    await asyncio.sleep(0.8)
-    return "OK"
-
-async def relay_old():
-	# 甲
-	return asyncio.wait_for(fetch(), timeout=0.2)
-
-async def relay_old_1():
-	# 乙
-	return asyncio.wait_for(await fetch(), timeout=0.2)
-
-async def relay():
-	try:
-	    return await asyncio.wait_for(fetch(), timeout=0.2)
-	except TimeoutError:
-		raise TimeoutError("request timeout after 0.2s")
-
-async def relay_gate(gate: asyncio.Semaphore = asyncio.Semaphore(1)):
-	async with gate:
-		try:
-		    return await asyncio.wait_for(fetch(), timeout=0.2)
-		except TimeoutError:
-			raise TimeoutError("request timeout after 0.2s")
-
-async def main():
-	x = await relay_gate(limit)
-	return x
-
-res = asyncio.run(main())
-```
-这一版；`main()`在等`relay`，`relay`在等`asyncio.wait_for`，`asyncio.wait_for`在等`fetch()`;
-两版释放许可时 `fetch` 的执行进度相等，因为后者此时是在一个有空位的信号量下运行
-补充理解：
-
-| 返回语句                                                | 约何时释放许可 | 释放时 fetch 处于什么状态 | 调用方收到的结果       |
-| --------------------------------------------------- | ------- | ---------------- | -------------- |
-| `return asyncio.wait_for(fetch(), 0.2)`             | 0.0s    | 尚未执行             | 协程对象           |
-| `return await asyncio.wait_for(fetch(), 0.2)`       | 0.2s    | 已被取消             | `TimeoutError` |
-| `return await asyncio.wait_for(await fetch(), 0.2)` | 0.8s    | 正常完成             | `TypeError`    |
-
+> [!example]- 我的扩展实验 · 从入口追到实际持有许可的函数
+> 下方保留我写的四种转交方式和实验入口。实际入口是 `main() → relay_gate(limit) → wait_for → fetch`。本次传入的 `limit` 生效，长请求超时后异常传到脚本外，`res` 不会赋值。实验还改写了异常消息，题目要求的最小解见上方。
+>
+> ```python
+> import asyncio
+>
+> limit = asyncio.Semaphore(1)
+>
+> async def fetch():
+>     await asyncio.sleep(0.8)
+>     return "OK"
+>
+> async def relay_old():
+>     # 甲
+>     return asyncio.wait_for(fetch(), timeout=0.2)
+>
+> async def relay_old_1():
+>     # 乙
+>     return asyncio.wait_for(await fetch(), timeout=0.2)
+>
+> async def relay():
+>     try:
+>         return await asyncio.wait_for(fetch(), timeout=0.2)
+>     except TimeoutError:
+>         raise TimeoutError("request timeout after 0.2s")
+>
+> async def relay_gate(gate: asyncio.Semaphore = asyncio.Semaphore(1)):
+>     async with gate:
+>         try:
+>             return await asyncio.wait_for(fetch(), timeout=0.2)
+>         except TimeoutError:
+>             raise TimeoutError("request timeout after 0.2s")
+>
+> async def main():
+>     x = await relay_gate(limit)
+>     return x
+>
+> res = asyncio.run(main())
+> ```
+>
+> 默认值里的 `Semaphore(1)` 在函数定义时创建。多次省略参数会共用该对象。想明确控制共享范围，可以让调用方创建并显式传入 `gate`。
 
 ## 3　两个名额限制了谁
 
@@ -152,10 +163,17 @@ async def batch(gate):
 2. 现在要让四个请求都能提交，服务最多同时处理两个，有空位就补上。用文字或图说明谁共享许可、每次从哪一刻持有到哪一刻。再写出此时的峰值与总耗时。
 3. 沿用你第 2 问的方案，两个批次同时启动，每批四个请求。如果两批各自新建一个初值为 2 的信号量，服务合计峰值是多少？如果两批共用同一个初值为 2 的信号量呢？
 
-**我的作答**
-1. 申请1次；峰值并发为4；整批耗时为0.3s
-2. `send`共享同一个信号量对象，从0.0s到0.3s共享一次，从0.3s到0.6共享一次，峰值为2，此时的总耗时为0.3s，整批总耗时为0.6s
-3. 分开时，峰值为4，总耗时为0.6s；共用时，峰值为2，总耗时为1.2s
+> [!success]- 订正 · 分清批次、请求和许可
+> 原版只让整个批次申请一次许可，里面四个 `send()` 都能开始。要限制服务并发，让每个请求在调用 `send` 前各申请一次同一信号量的许可，等待结束后各自归还。
+>
+> | 场景 | 合计申请次数 | 峰值 | 整体耗时 |
+> | --- | ---: | ---: | ---: |
+> | 一批，整批申请 | 1 | 4 | 0.3 秒 |
+> | 一批，逐条申请 | 4 | 2 | 0.6 秒 |
+> | 两批同时启动，各有一个信号量，逐条申请 | 8 | 4 | 0.6 秒 |
+> | 两批同时启动，共用一个信号量，逐条申请 | 8 | 2 | 1.2 秒 |
+>
+> 逐条申请时，第一批四条等时请求分成两轮，每轮两条各占一份许可。每条 0.3 秒，整批 0.6 秒。若耗时不同，先结束的那条立刻让出名额。
 
 ## 4　重建一条时间线
 
@@ -179,29 +197,33 @@ async def batch(gate):
 | S   |     0.5 |  0.7 | 返回结果              |
 | T   |     0.1 |  0.3 | 返回结果              |
 
-填写下表。起止时间相对于批次提交时刻，最终状态写成功、失败或超时。另写出整批耗时，指出一段恰有两条请求同时处理的时间区间，以及这两条请求的 ID。
-
-| 请求  | 实际开始 | 实际结束 | 实际处理了多久 | 最终状态 |
-| --- | ---- | ---- | ------- | ---- |
-| P   | 0.0s | 0.9s | 0.9     | 成功   |
-| Q   | 0.0s | 0.2s | 0.2s    | 失败   |
-| R   | 0.2s | 0.6s | 0.4s    | 超时   |
-| S   | 0.6s | 1.1s | 0.5s    | 成功   |
-| T   | 0.9s | 1.0s | 0.1s    | 成功   |
+写出每条请求相对提交时刻的开始、结束、实际处理时长和最终状态（成功、失败或超时）。另写出整批耗时，指出一段恰有两条请求同时处理的时间区间，以及这两条请求的 ID。
 
 **只改一个条件**　只有 S 从提交时就开始消耗限额，哪怕还在排队，额度用尽也立即结束。其余规则不变。S 会在何时、以什么状态结束？T 的开始时间会怎样变化？
 
-**我的作答**
-1. 相对开始可以算出，因为批次提交和某条请求实际开始都是使用`time.perf_counter()`来获取时间，该请求结束使用的是`time.time()`，不是同一个计数方式，结果为：0.65s，如果要计算其余时间，需要将该请求结束的计算方式更新为`time.perf_counter()`
-2. 恰有两条请求的时间区间为`[0.0s, 0.2s)`,ID为P和Q
-```
-时间    0.0      0.2      0.6      0.9     1.0   1.1
-        │        │        │        │       │     │
-名额 1  ├──────────── P ────────────┤── T ──┤
-名额 2  ├── Q ───┤── R ───┤──────── S ───────────┤
-```
-1. 整批耗时为1.1s
-2. 如果从提交整批请求开始时，S就开始计时，那么S实际是0.6s开始真正执行，此时因为bug，它已经消耗了0.6s，而留给它的超时时限为0.7s，那么此时S真实可以执行的时间只有0.1s，但是S本身的执行时间需要0.5s，那么在0.7s秒时，会超时报错，此时T的开始时间变为0.7s
+> [!success]- 核对 · 先找下一次释放名额的时刻
+> **时钟**　相对开始为 `830.85 - 830.20 = 0.65` 秒。结束时用了另一个时钟，缺少换算依据，相对结束与实际耗时都无法由现有信息确定。在结束时再读一次 `time.perf_counter()`，分别减去提交和开始读数即可。
+>
+> **时间线**　下表和示意图只描述新请求，单位为秒。
+>
+> | 请求 | 开始 | 结束 | 实际处理 | 状态 |
+> | --- | ---: | ---: | ---: | --- |
+> | P | 0.0 | 0.9 | 0.9 | 成功 |
+> | Q | 0.0 | 0.2 | 0.2 | 失败 |
+> | R | 0.2 | 0.6 | 0.4 | 超时 |
+> | S | 0.6 | 1.1 | 0.5 | 成功 |
+> | T | 0.9 | 1.0 | 0.1 | 成功 |
+>
+> ```text
+> 时间     0.0     0.2             0.6         0.9 1.0 1.1
+> 名额 1    ├─────────────────P─────────────────┼─T─┤
+> 名额 2    ├───Q───┼───────R───────┼─────────S─────────┤
+> ```
+>
+> Q 只执行 0.2 秒就抛出业务异常，尚未耗尽 0.6 秒。R 才是用尽 0.4 秒限额。整批以最后结束的 S 为准，共 **1.1 秒**。用 `[开始, 结束)` 表示占用，`[0.0, 0.2)` 内运行 P、Q。到 0.2 秒，Q 交给 R，当下只算 P、R。
+>
+> **变式**　S 的限额按题设从提交时起算。0.6 秒取得许可时，只剩 `0.7 - 0.6 = 0.1` 秒，无法完成 0.5 秒的工作。S 在 0.7 秒超时，T 从原来的 0.9 秒提前到 0.7 秒开始。
+
 ## 5　单条失败之后
 
 ### 先解释一次中断
@@ -212,6 +234,12 @@ async def batch(gate):
 
 - **甲**　主协程不处理异常。
 - **乙**　主协程在这次 `await` 外捕获 `RuntimeError`，随后执行 `await asyncio.sleep(0.6)` 才正常退出。没有其他代码取消任务。
+
+> [!success]- 订正 · 哪一步发起了取消
+> 两个脚本中，`main` 都在约 0.1 秒收到 `RuntimeError`。此时 `slow` 尚未结束，`gather` 没有因为另一个请求失败而取消它。同一次 `await gather(...)` 只向调用方抛出第一次传播的异常。
+>
+> - **甲**　异常离开 `main`。随后 `asyncio.run` 在清理时请求取消仍在等待的 `slow`，等任务收尾后才关闭事件循环。本题的 `slow` 不拦截取消，最终被取消。
+> - **乙**　`main` 捕获异常后再等待 0.6 秒。`slow` 在约 0.5 秒正常返回，`main` 在约 0.7 秒退出。
 
 ### 再独立写一个函数
 
@@ -224,41 +252,47 @@ async def batch(gate):
 
 请附一句说明，操作中途结束时，哪些信息仍能被记录？代码里哪一段保证了这一点？
 
-**我的作答**
-1. 甲：`asyncio.gather()`在约第 0.1 秒观察到`quick()`函数抛出`RuntimeError`，`asyncio.gather()` 立即把异常传播给 `main()`，此后`asyncio.gather()`不再处理异常，不会取消`slow`的执行 ，但是因为主协程没有捕获异常，所以主协程在收到异常后会立刻退出主事件循环，此时，`slow()` 还在 `sleep(0.5)`，所以它会被事件循环关闭流程取消，最终 `slow()` 的状态是 `cancelled`。乙：因为主协程捕获 `RuntimeError`，随后执行 `await asyncio.sleep(0.6)` 才正常退出，`slow()` 只需 `sleep(0.5)`，低于等待的退出事件，所以`slow()` 正常完成返回字符串。
-2. 第二题：
-```python
-async def record(name, operation, budget, origin):
-    start_time = time.perf_counter()
-    result = None
-    error = None
-    status = "failed"
-    try:
-        result = await asyncio.wait_for(operation(), budget)
-        status = "success"
-    except asyncio.TimeoutError:
-        error = f"request {name} timeout after {budget}s"
-        status = "timeout"
-    except RuntimeError as exc:
-        error = f"request {name} failed: {exc}"
-    finally:
-        end_time = time.perf_counter()
-        runtime = end_time - start_time
-        relative_start = (start_time - origin) if origin is not None else None
-        relative_end = (end_time - origin) if origin is not None else None
-    return {
-        "name": name,
-        "result": result,
-        "error": error,
-        "status": status,
-        "runtime": runtime,
-        "relative_start": relative_start,
-        "relative_end": relative_end,
-    }
-```
-
-操作中途结束时，如果不是其他异常，那么会返回return里面的所有字段，由finally来兜底，如果是其他异常，那么没有返回值。
-> `finally` 保证执行计时代码。未处理的异常继续向外传播时，函数不会执行最后的 `return`，调用方也就拿不到结构化记录。
+> [!success]- 核对 · 我的 record 订正版与异常边界
+> ```python
+> async def record(name, operation, budget, origin):
+>     start_time = time.perf_counter()
+>     result = None
+>     error = None
+>     status = "failed"
+>     try:
+>         result = await asyncio.wait_for(operation(), budget)
+>         status = "success"
+>     except asyncio.TimeoutError:
+>         error = f"request {name} timeout after {budget}s"
+>         status = "timeout"
+>     except RuntimeError as exc:
+>         error = f"request {name} failed: {exc}"
+>     finally:
+>         end_time = time.perf_counter()
+>         runtime = end_time - start_time
+>         relative_start = (start_time - origin) if origin is not None else None
+>         relative_end = (end_time - origin) if origin is not None else None
+>     return {
+>         "name": name,
+>         "result": result,
+>         "error": error,
+>         "status": status,
+>         "runtime": runtime,
+>         "relative_start": relative_start,
+>         "relative_end": relative_end,
+>     }
+> ```
+>
+> | 操作结局 | 调用方拿到什么 |
+> | --- | --- |
+> | 正常返回，包括 `None` | `success` 记录，保留原返回值 |
+> | 业务 `RuntimeError` | `failed` 记录，`error` 保留原因 |
+> | 超过限额 | `timeout` 记录，`error` 给出限额 |
+> | 意外的 `ValueError` 或外部取消 | 原异常或取消继续传播 |
+>
+> 本题没有操作自身抛出 `TimeoutError` 的情况。业务失败和超时仍返回名称、状态、原因与计时信息。没有批次起点时，两个相对时间为 `None`，实际耗时仍可用。
+>
+> `finally` 在这些路径中都会计算结束时间和耗时。未处理的异常或取消会跳过后面的 `return`，调用方拿不到结构化记录。成功时返回值也可能是 `None`，所以要根据状态判断成败。
 
 ## 6　回归测试与变异测试
 
@@ -270,42 +304,70 @@ async def record(name, operation, budget, origin):
 - 正常完成时 `state` 是 `"ok"`，`detail` 保留原始返回值。超时时 `state` 是 `"late"`，本次 `detail` 必须是 `"超过 0.5 秒"`。
 
 1. 写一组 Python 断言检查上述约定。只需覆盖两种合法顺序和下表四种变化。合法结果都应通过，错误版本应触发断言失败，避免先发生取值错误。
-2. 用同一组断言分别检查四个版本。每次只引入表中所述的一处变化，原本的记录顺序固定为 `scan`、`sync`。在第三列写出最先失败的断言及原因。若某版全部通过，补充检查并重试。
+2. 用同一组断言分别检查四个版本。每次只引入表中所述的一处变化，原本的记录顺序固定为 `scan`、`sync`。对每个版本写出最先失败的断言及原因。若某版全部通过，补充检查并重试。
 
-| 版本 | 实际发生的变化 | 最先失败的断言及原因 |
+| 版本 | 实际发生的变化 |
+| --- | --- |
+| 甲 | 又调用了旧函数，返回 `["scan", "sync"]` |
+| 乙 | `scan` 被标成 `"late"`，其余字段保持原样 |
+| 丙 | `sync` 把原因写进 `state`，`detail` 变成 `None` |
+| 丁 | 两条记录都正确，但列表末尾多了一条完全相同的 `sync` 记录 |
+
+> [!success]- 核对 · 我的断言与四个最先失败点
+> ```python
+> required_fields = ["id", "state", "detail"]
+>
+> assert len(rows) == 2
+>
+> for r in rows:
+>     assert isinstance(r, dict)
+>     keys = r.keys()
+>     assert all(field in keys for field in required_fields)
+>
+> for r in rows:
+>     if r["id"] == "scan":
+>         assert r["state"] == "ok"
+>         assert r["detail"] == None
+>     if r["id"] == "sync":
+>         assert r["state"] == "late"
+>         assert r["detail"] == "超过 0.5 秒"
+> ```
+>
+> | 版本 | 最先失败的断言及原因 |
+> | --- | --- |
+> | 甲 | `assert isinstance(r, dict)`。列表长度是 2，第一关通过。第一轮取到的 `r` 是字符串 `"scan"`，类型检查失败，程序还没调用 `r.keys()`。 |
+> | 乙 | `assert r["state"] == "ok"`。程序根据 `id` 进入 `scan` 分支。该分支要求状态为 `"ok"`，实际却是 `"late"`。 |
+> | 丙 | `assert r["state"] == "late"`。`sync` 的状态实际是 `"超过 0.5 秒"`。这条断言先失败，下一行检查 `detail` 的断言没有执行。 |
+> | 丁 | `assert len(rows) == 2`。重复的记录使列表长度变成 3，程序在进入第一个循环前就停了。 |
+>
+> **怎样找出第一条失败的断言？** 每次只换一份 `rows`，从头执行。先看列表长度，再逐条检查类型和字段。所有记录都通过后，第二个循环才按 `id` 检查状态和详情。遇到第一个结果为假的断言时，Python 抛出 `AssertionError`，本次检查到此结束。
+>
+> **怎样看缩进？** 每深入一层就多缩进 4 个空格。第二个循环里的两个 `if` 都缩进 4 个空格，表示它们同属 `for`。各自下面的断言缩进 8 个空格，只有对应的 `if` 条件成立时才执行。
+
+> [!example]- 教练补充 · 两条记录也可能少了一项工作
+> 本题固定六组输入都已通过。原答还会放过包含两个 `sync` 的列表，也会放过用元组装的两条合法记录。保留长度断言，先检查 `rows` 的类型，再在核实字典和键后检查 ID 的集合。长度与集合一起才能保证两项工作各出现一次。检查空值时习惯写 `is None`。见 [[Day0-异步编程速查#6 回归与变异测试|加强版断言]]。
+
+---
+
+## 本轮复盘
+
+| 题目 | 这次有证据的进展 | 下次独立复测的重点 |
 | --- | --- | --- |
-| 甲 | 又调用了旧函数，返回 `["scan", "sync"]` | `assert isinstance(r, dict)`。列表长度是 2，第一关通过。第一轮取到的 `r` 是字符串 `"scan"`，类型检查失败，程序还没调用 `r.keys()`。 |
-| 乙 | `scan` 被标成 `"late"`，其余字段保持原样 | `assert r["state"] == "ok"`。程序根据 `id` 进入 `scan` 分支。该分支要求状态为 `"ok"`，实际却是 `"late"`。 |
-| 丙 | `sync` 把原因写进 `state`，`detail` 变成 `None` | `assert r["state"] == "late"`。`sync` 的状态实际是 `"超过 0.5 秒"`。这条断言先失败，下一行检查 `detail` 的断言没有执行。 |
-| 丁 | 两条记录都正确，但列表末尾多了一条完全相同的 `sync` 记录 | `assert len(rows) == 2`。重复的记录使列表长度变成 3，程序在进入第一个循环前就停了。 |
+| 1 提交 | 首轮写对参数展开，订正后能区分完成顺序和返回顺序 | 解释协程对象与已调度 Task 的区别 |
+| 2 等待 | 对照第 5 题并接受提示后，修正了 `relay` 和实际使用的信号量 | 遮住表格，推演原乙和额外变式 |
+| 3 并发 | 判断对了两批各用和共用信号量时的峰值 | 分别数许可申请次数和同时占用数 |
+| 4 时间线 | 首轮五组起止时间正确，订正了 Q 的状态、R 的耗时和 S 的变式 | 给一条请求换计时起点，再推演后续请求 |
+| 5 异常 | 参考其他 AI 的讲解和示例，提示后缩小了捕获范围 | 独立区分业务失败、意外异常和取消 |
+| 6 测试 | 提示后补了长度、类型与详情检查，教练补齐首个失败点的说明 | 独立解释每个失败点，再试等长重复 ID |
 
-**我的作答**
-```python
-required_fields = ["id", "state", "detail"]
+**复测范围**　教练用 Python 3.13.15 临时复测。[原练习](process_client.py) 的四请求版约 1.30 秒，五请求版约 1.60 秒，峰值均为 2。第 5 题的六种结局各测有无批次起点，共 12 组。第 6 题检查了两种合法顺序和四种错误输出。以上结果记录本次实现的行为，独立迁移仍待验证。
 
-assert len(rows) == 2
-
-for r in rows:
-    assert isinstance(r, dict)
-    keys = r.keys()
-    assert all(field in keys for field in required_fields)
-
-for r in rows:
-    if r["id"] == "scan":
-        assert r["state"] == "ok"
-        assert r["detail"] == None
-    if r["id"] == "sync":
-        assert r["state"] == "late"
-        assert r["detail"] == "超过 0.5 秒"
-```
-
-**怎样找出第一条失败的断言？** 每次只换一份 `rows`，从头执行。先看列表长度，再逐条检查类型和字段。所有记录都通过后，第二个循环才按 `id` 检查状态和详情。遇到第一个结果为假的断言时，Python 抛出 `AssertionError`，本次检查到此结束。
-
-**怎样看缩进？** 每深入一层就多缩进 4 个空格。第二个循环里的两个 `if` 都缩进 4 个空格，表示它们同属 `for`。各自下面的断言缩进 8 个空格，只有对应的 `if` 条件成立时才执行。
+下一项是 [Day 0 任务三 · 真实项目代码阅读](README.md#3%E3%80%80真实项目代码阅读)。
 
 ---
 
 ## 相关笔记
 
+- [[Day0-异步编程速查|任务二 · 六题参考答案与速查]]
 - [Day 0 练习单与任务二原题](README.md)
 - [[Day0-编程基础自测|任务一 · 编程基础自测]]
