@@ -27,7 +27,7 @@ required_fields = ["id", "state", "detail"]
 
 for r in rows:
     keys = r.keys()
-    assert
+    assert all(field in keys for field in required_fields)
 
 
 if __name__ == "__main__":

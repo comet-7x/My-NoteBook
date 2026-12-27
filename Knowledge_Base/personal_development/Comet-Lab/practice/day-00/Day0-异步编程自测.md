@@ -282,15 +282,17 @@ async def record(name, operation, budget, origin):
 **我的作答**
 ```python
 required_fields = ["id", "state", "detail"]
-for r in rows:
-for k,v in r.items():
 
-	for field in required_fields:
-		assert field in r
+assert len(rows) == 2
+
+for r in rows:
+    keys = r.keys()
+    assert all(field in keys for field in required_fields)
 
 for r in rows:
 	if r["id"] == "scan":
 		assert r["state"] == "ok"
+		assert r["detail"] == None
 	if r["id"] == "sync":
 		assert r["state"] == "late"
 		assert r["detail"] == "超过 0.5 秒"
