@@ -27,7 +27,11 @@ aliases:
 输出：`list[ChunkDraft]`
 
 ## 3. 内部执行流程
-
+```mermaid
+flowchart TB
+    A[输入text] --> B[非空判断]
+    B --> C[]
+```
 
 ## 4. 状态变化
 
