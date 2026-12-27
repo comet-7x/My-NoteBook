@@ -312,3 +312,7 @@ data: {"message_id": "msg_67890", "time_cost": 19176, "data": "the message of ms
 - [[Schema与Function详解]]
 - [[知识库QA测试优化]]
 
+**流式响应的消息边界**
+
+- [[从半条回复理解TCP消息边界|从 TCP 读取到 SSE 事件派发]]
+
