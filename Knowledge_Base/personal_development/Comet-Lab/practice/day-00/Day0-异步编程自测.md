@@ -277,7 +277,7 @@ async def record(name, operation, budget, origin):
 | 甲   | 又调用了旧函数，返回 `["scan", "sync"]`           | 所有断言都失败                                                          |
 | 乙   | `scan` 被标成 `"late"`，其余字段保持原样            | `assert r["state"] = "late"`会失败                                  |
 | 丙   | `sync` 把原因写进 `state`，`detail` 变成 `None` | `assert r["state"] = "late`和`assert r["detail"] = "超过 0.5 秒"`会失败 |
-| 丁   | 两条记录都正确，但列表末尾多了一条完全相同的 `sync` 记录        | 无影响                                                              |
+| 丁   | 两条记录都正确，但列表末尾多了一条完全相同的 `sync` 记录        | 一开始的断言就失败                                                        |
 
 **我的作答**
 ```python
@@ -287,8 +287,8 @@ assert len(rows) == 2
 
 for r in rows:
 	assert isinstance(r, dict)
-    keys = r.keys()
-    assert all(field in keys for field in required_fields)
+	keys = r.keys()
+	assert all(field in keys for field in required_fields)
 
 for r in rows:
 	if r["id"] == "scan":

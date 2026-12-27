@@ -19,18 +19,6 @@ def recent(xs: list, count: int):
     return xs[-count:] if count > 0 else []
 
 
-rows = [
-    {"id": "scan", "state": "ok", "detail": "success"},
-    {"id": "sync", "state": "late", "detail": "超过 0.5 秒"},
-]
-required_fields = ["id", "state", "detail"]
-
-for r in rows:
-    assert isinstance(r, dict)
-    keys = r.keys()
-    assert all(field in keys for field in required_fields)
-
-
 if __name__ == "__main__":
     try:
         a = Message(Role.USER, "Hi")
