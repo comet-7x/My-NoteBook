@@ -163,4 +163,5 @@ assert xs == ["A", "B", "C"]
 ## 相关笔记
 
 - [[Day0-编程基础自测|Day 0 编程基础自测与订正]]
+- [[Day0-异步编程速查|任务二 · 异步编程速查]]
 - [[Python_dataclass详解|dataclass 的构造与相等比较]]
