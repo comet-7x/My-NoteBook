@@ -90,6 +90,9 @@ async def relay():
 **我的作答**
 ```python
 import asyncio
+
+limit = asyncio.Semaphore(gate)
+
 async def fetch():
     await asyncio.sleep(0.8)
     return "OK"
@@ -99,12 +102,11 @@ async def relay_old():
 
 async def relay():
 	try:
-	    return asyncio.wait_for(fetch(), timeout=0.2)
+	    return await asyncio.wait_for(fetch(), timeout=0.2)
 	except TimeoutError:
 		raise TimeoutError("request timeout after 0.2s")
 
-async def relay_gate(gate: int = 1):
-	limit = asyncio.Semaphore(gate)
+async def relay_gate(gate = limit):
 	async with limit:
 		try:
 		    return asyncio.wait_for(fetch(), timeout=0.2)
@@ -178,9 +180,15 @@ async def batch(gate):
 
 **我的作答**
 1. 相对开始可以算出，因为批次提交和某条请求实际开始都是使用`time.perf_counter()`来获取时间，该请求结束使用的是`time.time()`，不是同一个计数方式，结果为：0.65s，如果要计算其余时间，需要将该请求结束的计算方式更新为`time.perf_counter()`
-2. 恰有两条请求的时间区间为`[0.0s, 0.2s]`,ID为P和Q
-3. 整批耗时为1.1s
-4. 如果从提交整批请求开始时，S就开始计时，那么S实际是0.6s开始真正执行，此时因为bug，它已经消耗了0.6s，而留给它的超时时限为0.7s，那么此时S真实可以执行的时间只有0.1s，但是S本身的执行时间需要0.5s，那么在0.7s秒时，会超时报错，此时T的开始时间变为0.7s
+2. 恰有两条请求的时间区间为`[0.0s, 0.2s)`,ID为P和Q
+```
+时间    0.0      0.2      0.6      0.9     1.0   1.1
+        │        │        │        │       │     │
+名额 1  ├──────────── P ────────────┤── T ──┤
+名额 2  ├── Q ───┤── R ───┤──────── S ───────────┤
+```
+1. 整批耗时为1.1s
+2. 如果从提交整批请求开始时，S就开始计时，那么S实际是0.6s开始真正执行，此时因为bug，它已经消耗了0.6s，而留给它的超时时限为0.7s，那么此时S真实可以执行的时间只有0.1s，但是S本身的执行时间需要0.5s，那么在0.7s秒时，会超时报错，此时T的开始时间变为0.7s
 ## 5　单条失败之后
 
 ### 先解释一次中断
