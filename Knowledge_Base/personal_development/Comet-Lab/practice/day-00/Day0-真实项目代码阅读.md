@@ -29,7 +29,7 @@ aliases:
 ## 3. 内部执行流程
 ```mermaid
 flowchart TB
-    A[输入text] --> B[非空判断]
+    A[输入text] --> B[text非空判断]
     B --> C[]
 ```
 
