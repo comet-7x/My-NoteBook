@@ -288,10 +288,10 @@ for r in rows:
 
 for r in rows:
 	if r["id"] == "scan":
-		assert r["state"] = "ok"
+		assert r["state"] == "ok"
 	if r["id"] == "sync":
-		assert r["state"] = "late"
-		assert r["detail"] = "超过 0.5 秒"
+		assert r["state"] == "late"
+		assert r["detail"] == "超过 0.5 秒"
 
 ```
 
