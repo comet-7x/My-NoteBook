@@ -204,7 +204,7 @@ async def batch(gate):
 请附一句说明，操作中途结束时，哪些信息仍能被记录？代码里哪一段保证了这一点？
 
 **我的作答**
-1. 甲：`asyncio.gather`在约第 0.1 秒观察到`quick()`函数抛出`RuntimeError`，此后不再处理异常，不会影响`slow` ，`slow` 最终在0.5s后正常返回字符串。它被取消，`asyncio.gather()`在什么0.1s时刻发起了取消，因为收到了`quick()`函数抛出的`RuntimeError`。乙：和甲没有区别，只是在`quick()`函数抛出`RuntimeError`时，主协程会捕获报错，最后等待0.6s后结束
+1. 甲：`asyncio.gather()`在约第 0.1 秒观察到`quick()`函数抛出`RuntimeError`，`asyncio.gather()` 立即把异常传播给 `main()`，此后`asyncio.gather()`不再处理异常，不会取消`slow`的执行 ，但是因为主协程没有捕获异常，所以主协程在收到异常后会立刻退出主事件循环，此时，`slow()` 还在 `sleep(0.5)`，所以它会被事件循环关闭流程取消，最终 `slow()` 的状态是 `cancelled`。乙：因为主协程捕获 `RuntimeError`，随后执行 `await asyncio.sleep(0.6)` 才正常退出，`slow()` 只需 `sleep(0.5)`，低于等待的退出事件，所以`slow()` 正常完成返回字符串。
 2. 第二题：
 ```python
 async def record(name, operation, budget, origin):
