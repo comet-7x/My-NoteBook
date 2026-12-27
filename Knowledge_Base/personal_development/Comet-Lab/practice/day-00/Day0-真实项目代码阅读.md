@@ -20,6 +20,7 @@ aliases:
 - 是否曾借助 AI 编写：最开始的`RecursiveChunker`模块是照搬别人的写法，然后让AI带着我完善，后续完全是AI去完善写的。
 
 ## 1. 调用关系
+在`comet_rag/engines/pipelines/hooks.py`文件中的`_default_document_chunk`函数中，`split()`函数被调用
 
 ## 2. 输入与输出
 
