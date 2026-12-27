@@ -233,8 +233,8 @@ async def record(name, operation, budget, origin):
 	finally:
 		end_time = time.perf_counter()
 		runtime = end_time - start_time
-		relative_start = (start_time - origin) if origin if not None else None
-		relative_end = (end_time - origin) if origin if not None else None
+		relative_start = (start_time - origin) if origin is not None else None
+		relative_end = (end_time - origin) if origin is not None else None
 	return {
         "name": name,
         "result": result,
