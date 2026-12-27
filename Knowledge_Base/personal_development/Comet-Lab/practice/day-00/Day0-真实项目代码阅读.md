@@ -32,6 +32,14 @@ flowchart TB
     A[输入text] --> B[text非空判断]
     B --> C[]
 ```
+```
+["你好，我是Comet"]
+start = 0
+end = 9
+position = 2
+a = [0, 2, 9]
+b = [0, 3, 9]
+```
 
 ## 4. 状态变化
 
