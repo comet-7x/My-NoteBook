@@ -57,10 +57,10 @@ asyncio.run(batch())
 3. 做法为`values = await asyncio.gather(*jobs)`；`done`为`["Y", "X"]`；`values`为`["x", "y"]`，因为`done`的顺序由`asyncio.sleep`后的`append()`决定，而`values`的顺序由`asyncio.gather`传入的顺序决定
 4. 第一个元素改为 `asyncio.create_task(read("X", 0.3))`时，此时`jobs`是：
 
-| 版本  | `jobs[0]` | `jobs[1]` |
-| --- | --------- | --------- |
-| 原版  | Coroutine | Coroutine |
-| 修改后 | Task      | Coroutine |
+| 版本  | 对象                                    | `jobs[0]` | `jobs[1]` |
+| --- | ------------------------------------- | --------- | --------- |
+| 原版  | `read("X", 0.3)`                      | Coroutine | Coroutine |
+| 修改后 | `asyncio.create_task(read("X", 0.3))` | Task      | Coroutine |
 
 ## 2　等了一次以后拿到什么
 
