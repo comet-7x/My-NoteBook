@@ -511,3 +511,7 @@ class RecursiveCharacterTextSplitter:
 - [[知识库QA测试优化]]
 - [[Knowledge-Agent知识库助手接口文档]]
 
+**递归调用为什么会结束**
+
+- [[从递归切片理解终止性|文本长度不变时，怎样判断切分仍在推进？]]
+

@@ -749,3 +749,11 @@ result = ...("查看当前工作目录路径和 Python 版本，确认后提交�
 > 1. **跨三层调用栈直接穿透，不用层层传标志位**：限额检查在 **Agent 层**（`LimitsExceeded` / `TimeExceeded`），格式解析在 **Model 层**（`FormatError`），交卷暗号检测在 **Environment 层**（`Submitted`）。如果不用异常，Model 层和 Environment 层的返回值都得额外包一层 `is_finished`、`has_format_error` 等状态字段，`query()`、`execute_actions()`、`step()` 每一层都要写 `if` 透传。
 > 2. **携带消息信封，统一接入主循环**：所有可控中断统一继承 `InterruptAgentFlow` 并自带 `self.messages`。`DefaultAgent.step()` 保持一行极简代码；`run()` 通过 `except FormatError`（补记账并限制连续出错次数）和 `except InterruptAgentFlow`（统一追加 `e.messages` 并检测 `role="exit"`）集中收口，末尾再用 `finally: self.save(...)` 确保每次都能保存轨迹。
 > 3. **方便子类扩展（官方 `docs/advanced/control_flow.md` 核心理由）**：外部新增自定义环境或模型时，只要抛出继承 `InterruptAgentFlow` 的异常就能接入同一套循环，不用修改父类或中间层的返回结构。
+
+---
+
+## 相关笔记
+
+**检查循环的退出条件**
+
+- [[从递归切片理解终止性|模型始终不给工具调用时，哪一步会消耗剩余次数？]]
