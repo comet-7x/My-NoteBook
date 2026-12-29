@@ -71,7 +71,8 @@ flowchart TB
 			I --否--> J
 			J --是--> M
 			M --> N
-			J --否--> 
+			J --否--> P
+			
 			
 	    end
     end
