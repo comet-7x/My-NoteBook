@@ -129,10 +129,34 @@ def example_6():
     print(bool({"a": None}))
 
 
+def example_7():
+    """
+    Python for 循环示例
+        遍历列表中的每个元素，循环结束后，循环变量保留最后一次迭代的值。
+    """
+    numbers = [10, 20, 30]
+
+    for number in numbers:
+        pass
+
+    print(number)
+
+
+def example_8():
+    """
+    Python 列表推导式示例
+    """
+    numbers = [10, 20, 30]
+    results = [number for number in numbers]
+    print(number)
+
+
 if __name__ == "__main__":
     # example_1()
     # example_2()
     # example_3()
     # example_4()
     # example_5()
-    example_6()
+    # example_6()
+    example_7()
+    example_8()
