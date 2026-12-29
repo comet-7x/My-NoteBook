@@ -66,7 +66,11 @@ flowchart TB
 		    Q
 		    G -.-> H
 			H --> I
-			I --> J
+			I --是--> L
+			L --> H
+			I --否--> J
+			J --是--> M
+			
 		    H --是--> K
 		    I --是--> L
 		    I --否--> M
