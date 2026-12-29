@@ -52,6 +52,7 @@ flowchart TB
     Success --> Finish
 ```
 ## 4. 状态变化
+1. 执行 `split()` 的过程中，创建了哪些局部变量和新对象？
 
 ## 5. 外部依赖
 
