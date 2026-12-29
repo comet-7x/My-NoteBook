@@ -37,11 +37,13 @@ flowchart TB
     subgraph 文档切片阶段
 	    direction TB
 	    B -.-> C
-	    C["_select_separator() 选择分隔符"] --> D{"分割符是否为空"}
-	    D --True--> E["self._fixed._split_spans固定大小切片"]
-	    D --False--> F["递归字符串分割"]
+	    C["self._select_separator() 选择分隔符"] --> D{"提取一级分割符"}
+	    D --空--> E["self._fixed._split_spans固定大小切片"]
+	    D --不为空--> F["递归字符串分割"]
 	    subgraph 递归切片阶段
-		    F
+		    F -.-> G
+		    G["self._split_on_separator()
+		    按照一级分割符"]
 	    end
     end
     subgraph 结果返回阶段
