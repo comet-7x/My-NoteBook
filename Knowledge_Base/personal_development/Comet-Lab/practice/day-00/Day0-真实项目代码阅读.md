@@ -27,86 +27,27 @@ aliases:
 输出：`list[ChunkDraft]`
 
 ## 3. 内部执行流程
-```mermaid
-flowchart TB
-	subgraph 输入校验阶段
-		direction TB
-		A["输入text"]
-		B["text非空判断"]
-        A --> B
-    end
-    
-    subgraph 文档切片阶段
-	    direction TB
-	    C["self._select_separator() 选择分隔符"]
-	    D{"提取一级分割符"}
-	    E["self._fixed._split_spans
-	    固定大小切片"]
-	    F["递归字符串分割"]
-	    G["self._split_on_separator()
-		    按照一级分割符切出候选索引列表"]
-	    B -.-> C
-	    C --> D
-	    D --空--> E
-	    D --不为空--> F
-	    F --> G
-	    subgraph 递归索引切片阶段
-		    H["循环候选索引列表"]
-		    I{"判断当前索引所对应的文本是否小于self.chunk_size"}
-		    J{"是否有切片结果候选者列表"}
-		    K{"是否有多余分割符"}
-		    L["加入切片结果候选者列表"]
-		    M["self._merge_spans
-		    合并切片结果候选者列表并加入正式切片结果列表"]
-		    N["self._fixed._split_spans
-		    固定大小切片"]
-		    O["清除结果候选者列表"]
-		    P["self._fixed._split_spans
-		    固定大小切片"]
-		    G -.-> H
-			H --> I
-			I --是--> L
-			L --> H
-			I --否--> J
-			J --是--> M
-			M --> O
-			J --否--> K
-			K --是--> H
-			K --否--> P
-	    end
-    end
-    subgraph 结果返回阶段
-	    direction TB
-	    Q{"是否有切片结果候选者列表"}
-	    R["self._merge_spans
-	    合并切片结果候选者列表并加入正式切片结果列表"]
-	    S["返回正式切片结果列表"]
-	    T["拼装为list[ChunkDraft]"]
-	    Q --是--> R
-	    R --> S
-	    Q --否--> S
-	    S --> T
-	    
-	end
-```
 
 ```mermaid
 flowchart TB
     %% 定义节点
     Start(["开始"])
-    Input["输入账号和密码"]
-    Check{"验证是否通过"}
-    Success["进入首页"]
-    Failed["提示登录失败"]
+    Input["输入原始文本text"]
+    Judge{"是否为空字符串/None"}
+    Split["递归切片<br/>self._split_range()"]
+    Success["返回list[ChunkDraft]"]
+    Success_None["返回[]"]
     Finish(["结束"])
 
     %% 定义执行关系
     Start --> Input
-    Input --> Check
-    Check -->|是| Success
-    Check -->|否| Failed
+    Input --> Judge
+    Judge -->|是| Success_None
+    Judge -->|否| Split
+    Split --> Success
+    
+    Success_None --> Finish
     Success --> Finish
-    Failed --> Finish
 ```
 ## 4. 状态变化
 
