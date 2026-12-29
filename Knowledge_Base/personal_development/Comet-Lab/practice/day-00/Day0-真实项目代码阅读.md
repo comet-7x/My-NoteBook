@@ -90,7 +90,24 @@ flowchart TB
 	end
 ```
 
+```mermaid
+flowchart TB
+    %% 定义节点
+    Start(["开始"])
+    Input["输入账号和密码"]
+    Check{"验证是否通过"}
+    Success["进入首页"]
+    Failed["提示登录失败"]
+    Finish(["结束"])
 
+    %% 定义执行关系
+    Start --> Input
+    Input --> Check
+    Check -->|是| Success
+    Check -->|否| Failed
+    Success --> Finish
+    Failed --> Finish
+```
 ## 4. 状态变化
 
 ## 5. 外部依赖
