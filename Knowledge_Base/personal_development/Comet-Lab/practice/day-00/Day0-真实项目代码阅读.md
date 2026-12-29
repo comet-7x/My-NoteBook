@@ -49,11 +49,12 @@ flowchart TB
 	    C --> D
 	    D --空--> E
 	    D --不为空--> F
-	    f --> G
+	    F --> G
 	    subgraph 递归索引切片阶段
 		    H{"判断当前索引所对应的文本是否小于self.chunk_size"}
 		    I{"是否有切片候选者列表"}
 		    J{"是否有多余分割符"}
+		    K["加入后"]
 		    G -.-> H
 		    G -.-> I
 		    G -.-> J
