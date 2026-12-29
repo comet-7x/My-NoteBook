@@ -70,10 +70,6 @@ flowchart TB
 			L --> H
 			I --否--> J
 			J --是--> M
-			
-		    H --是--> K
-		    I --是--> L
-		    I --否--> M
 	    end
     end
     subgraph 结果返回阶段
