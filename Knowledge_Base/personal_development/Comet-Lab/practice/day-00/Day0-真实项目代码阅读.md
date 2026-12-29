@@ -36,6 +36,7 @@ flowchart TB
     
     subgraph 文档切片阶段
 	    direction TB
+	    C[_select_separator)()]
     end
     subgraph 结果返回阶段
 	    direction TB
