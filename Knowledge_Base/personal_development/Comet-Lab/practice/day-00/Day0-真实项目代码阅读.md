@@ -63,21 +63,30 @@ flowchart TB
 		    O["清除结果候选者列表"]
 		    P["self._fixed._split_spans
 		    固定大小切片"]
-		    Q
 		    G -.-> H
 			H --> I
 			I --是--> L
 			L --> H
 			I --否--> J
 			J --是--> M
-			M --> N
-			J --否--> P
-			
-			
+			M --> O
+			J --否--> K
+			K --是--> H
+			K --否--> P
 	    end
     end
     subgraph 结果返回阶段
 	    direction TB
+	    Q{"是否有切片结果候选者列表"}
+	    R["self._merge_spans
+	    合并切片结果候选者列表并加入正式切片结果列表"]
+	    S["返回正式切片结果列表"]
+	    T["拼装为list[ChunkDraft]"]
+	    Q --是--> R
+	    R --> S
+	    Q --否--> S
+	    S --> T
+	    
 	end
 ```
 
