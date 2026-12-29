@@ -34,13 +34,13 @@ flowchart LR
     A[开始] --> B[结束]
 ```
 
-| 写法 | 方向 |
-| --- | --- |
-| `flowchart TB` | 从上到下 |
+| 写法             | 方向               |
+| -------------- | ---------------- |
+| `flowchart TB` | 从上到下             |
 | `flowchart TD` | 从上到下，和 `TB` 基本一致 |
-| `flowchart BT` | 从下到上 |
-| `flowchart LR` | 从左到右 |
-| `flowchart RL` | 从右到左 |
+| `flowchart BT` | 从下到上             |
+| `flowchart LR` | 从左到右             |
+| `flowchart RL` | 从右到左             |
 
 <!--editor-kit-table-meta=%7B%22version%22%3A1%2C%22cells%22%3A%5B%7B%22row%22%3A2%2C%22col%22%3A1%2C%22ops%22%3A%5B%7B%22insert%22%3A%22*%22%2C%22attributes%22%3A%7B%22lmkr%22%3A%221%22%7D%7D%2C%7B%22insert%22%3A%22%E4%BB%8E%E4%B8%8A%E5%88%B0%E4%B8%8B%EF%BC%8C%E5%92%8C%20%22%2C%22attributes%22%3A%7B%7D%7D%2C%7B%22insert%22%3A%22TB%22%2C%22attributes%22%3A%7B%22inlineCode%22%3A%22true%22%7D%7D%2C%7B%22insert%22%3A%22%20%E5%9F%BA%E6%9C%AC%E4%B8%80%E8%87%B4%5Cn%22%2C%22attributes%22%3A%7B%7D%7D%5D%7D%5D%7D-->
 

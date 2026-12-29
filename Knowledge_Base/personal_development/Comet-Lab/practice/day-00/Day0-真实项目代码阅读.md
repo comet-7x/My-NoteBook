@@ -55,15 +55,20 @@ flowchart TB
 		    I{"是否有切片结果候选者列表"}
 		    J{"是否有多余分割符"}
 		    K["加入切片结果候选者列表"]
-		    L["合并切片结果候选者列表"]
-		    M[""]
+		    L["self._merge_spans
+		    合并切片结果候选者列表"]
+		    M["self._fixed._split_spans
+		    固定大小切片"]
 		    N
 		    O
 		    P
 		    Q
 		    G -.-> H
-		    G -.-> I
-		    G -.-> J
+			H --> I
+			I --> J
+		    H --是--> K
+		    I --是--> L
+		    I --否--> M
 	    end
     end
     subgraph 结果返回阶段
