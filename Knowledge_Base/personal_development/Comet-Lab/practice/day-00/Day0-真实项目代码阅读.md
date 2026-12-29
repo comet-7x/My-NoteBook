@@ -51,15 +51,16 @@ flowchart TB
 	    D --不为空--> F
 	    F --> G
 	    subgraph 递归索引切片阶段
-		    H{"判断当前索引所对应的文本是否小于self.chunk_size"}
-		    I{"是否有切片结果候选者列表"}
-		    J{"是否有多余分割符"}
-		    K["加入切片结果候选者列表"]
-		    L["self._merge_spans
+		    H["循环候选索引列表"]
+		    I{"判断当前索引所对应的文本是否小于self.chunk_size"}
+		    J{"是否有切片结果候选者列表"}
+		    K{"是否有多余分割符"}
+		    L["加入切片结果候选者列表"]
+		    M["self._merge_spans
 		    合并切片结果候选者列表"]
-		    M["self._fixed._split_spans
+		    N["self._fixed._split_spans
 		    固定大小切片"]
-		    N
+		    
 		    O
 		    P
 		    Q
