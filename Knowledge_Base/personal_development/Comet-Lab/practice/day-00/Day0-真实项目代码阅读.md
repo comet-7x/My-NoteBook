@@ -57,11 +57,10 @@ flowchart TB
 		    K{"是否有多余分割符"}
 		    L["加入切片结果候选者列表"]
 		    M["self._merge_spans
-		    合并切片结果候选者列表"]
+		    合并切片结果候选者列表并加入正式结果列表"]
 		    N["self._fixed._split_spans
 		    固定大小切片"]
-		    
-		    O
+		    O["清除结果候选者列表"]
 		    P
 		    Q
 		    G -.-> H
