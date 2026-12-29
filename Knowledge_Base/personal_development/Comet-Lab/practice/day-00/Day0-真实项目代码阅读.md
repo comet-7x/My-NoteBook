@@ -38,12 +38,13 @@ flowchart TB
 	    direction TB
 	    B -.-> C
 	    C["self._select_separator() 选择分隔符"] --> D{"提取一级分割符"}
-	    D --空--> E["self._fixed._split_spans固定大小切片"]
+	    D --空--> E["self._fixed._split_spans
+	    固定大小切片"]
 	    D --不为空--> F["递归字符串分割"]
 	    subgraph 递归切片阶段
 		    F -.-> G
 		    G["self._split_on_separator()
-		    按照一级分割符"]
+		    按照一级分割符切出候选索引列表"] --> H[]
 	    end
     end
     subgraph 结果返回阶段
