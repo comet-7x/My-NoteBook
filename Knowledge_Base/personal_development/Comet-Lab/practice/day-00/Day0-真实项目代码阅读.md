@@ -44,7 +44,7 @@ flowchart TB
 	    subgraph 递归切片阶段
 		    F -.-> G
 		    G["self._split_on_separator()
-		    按照一级分割符切出候选索引列表"] --> H[]
+		    按照一级分割符切出候选索引列表"] --> H["for循环递归切分得到候选索引列表"]
 	    end
     end
     subgraph 结果返回阶段
