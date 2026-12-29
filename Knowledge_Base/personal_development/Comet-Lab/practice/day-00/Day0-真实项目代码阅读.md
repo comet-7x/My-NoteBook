@@ -33,20 +33,22 @@ flowchart TB
     %% 定义节点
     Start(["开始"])
     Input["输入原始文本text"]
-    Judge{"是否为空字符串/None"}
+    Judge{"是否为空文本或纯空白文本"}
     Split["递归切片<br/>self._split_range()"]
+    Process["组装list[ChunkDraft]"]
     Success["返回list[ChunkDraft]"]
-    Success_None["返回[]"]
+    Success_Empty["返回[]"]
     Finish(["结束"])
 
     %% 定义执行关系
     Start --> Input
     Input --> Judge
-    Judge -->|是| Success_None
+    Judge -->|是| Success_Empty
     Judge -->|否| Split
-    Split --> Success
+    Split --> Process
+    Process --> Success
     
-    Success_None --> Finish
+    Success_Empty --> Finish
     Success --> Finish
 ```
 ## 4. 状态变化
