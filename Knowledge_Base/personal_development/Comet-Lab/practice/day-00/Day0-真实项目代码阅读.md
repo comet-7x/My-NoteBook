@@ -31,12 +31,18 @@ aliases:
 flowchart TB
 	subgraph 输入校验阶段
 		direction TB
-        A[输入text] --> B[text非空判断]
+        A["输入text"] --> B["text非空判断"]
     end
     
     subgraph 文档切片阶段
 	    direction TB
-	    C[_select_separator)()]
+	    B -.-> C
+	    C["_select_separator() 选择分隔符"] --> D{"分割符是否为空"}
+	    D --True--> E["self._fixed._split_spans固定大小切片"]
+	    D --False--> F["递归字符串分割"]
+	    subgraph 递归切片阶段
+		    F
+	    end
     end
     subgraph 结果返回阶段
 	    direction TB
