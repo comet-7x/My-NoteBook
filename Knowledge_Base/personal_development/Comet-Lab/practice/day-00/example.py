@@ -109,9 +109,30 @@ def example_5():
     print((-0) == 0)
 
 
+def example_6():
+    """
+    Python 容器真值判断-bool
+    空列表、空字典、空字符串等会被视为 False，非空容器会被视为 True。
+    """
+    print(bool([]))
+    print(bool([1]))
+    print(bool({}))
+    print(bool({"a": 1}))
+    print(bool(""))
+    print(bool(0))
+    print(bool(1))
+    print(bool(None))
+    print(bool([False]))
+    print(bool([None]))
+    print(bool([0, 0]))
+    print(bool((False,)))
+    print(bool({"a": None}))
+
+
 if __name__ == "__main__":
     # example_1()
-    example_2()
+    # example_2()
     # example_3()
     # example_4()
     # example_5()
+    example_6()
