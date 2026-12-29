@@ -61,7 +61,8 @@ flowchart TB
 		    N["self._fixed._split_spans
 		    固定大小切片"]
 		    O["清除结果候选者列表"]
-		    P
+		    P["self._fixed._split_spans
+		    固定大小切片"]
 		    Q
 		    G -.-> H
 			H --> I
@@ -70,6 +71,7 @@ flowchart TB
 			I --否--> J
 			J --是--> M
 			M --> N
+			J --否--> 
 			
 	    end
     end
