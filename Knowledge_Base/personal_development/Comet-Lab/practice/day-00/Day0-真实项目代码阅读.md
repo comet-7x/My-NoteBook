@@ -31,20 +31,32 @@ aliases:
 flowchart TB
 	subgraph 输入校验阶段
 		direction TB
-        A["输入text"] --> B["text非空判断"]
+		A["输入text"]
+		B["text非空判断"]
+        A --> B
     end
     
     subgraph 文档切片阶段
 	    direction TB
-	    B -.-> C
-	    C["self._select_separator() 选择分隔符"] --> D{"提取一级分割符"}
-	    D --空--> E["self._fixed._split_spans
+	    C["self._select_separator() 选择分隔符"]
+	    D{"提取一级分割符"}
+	    E["self._fixed._split_spans
 	    固定大小切片"]
-	    D --不为空--> F["递归字符串分割"]
-	    subgraph 递归切片阶段
-		    F -.-> G
-		    G["self._split_on_separator()
-		    按照一级分割符切出候选索引列表"] --> H["for循环递归切分得到候选索引列表"]
+	    F["递归字符串分割"]
+	    G["self._split_on_separator()
+		    按照一级分割符切出候选索引列表"]
+	    B -.-> C
+	    C --> D
+	    D --空--> E
+	    D --不为空--> F
+	    f --> G
+	    subgraph 递归索引切片阶段
+		    H{"判断当前索引所对应的文本是否小于self.chunk_size"}
+		    I{"是否有切片候选者列表"}
+		    J{"是否有多余分割符"}
+		    G -.-> H
+		    G -.-> I
+		    G -.-> J
 	    end
     end
     subgraph 结果返回阶段
