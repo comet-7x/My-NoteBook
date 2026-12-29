@@ -52,7 +52,9 @@ flowchart TB
     Success --> Finish
 ```
 ## 4. 状态变化
-1. 执行 `split()` 的过程中，创建了哪些局部变量和新对象？
+1. 执行 `split()` 的过程中，创建了局部变量：spans，ordinal，span；
+2. 执行 `split()` 前后，传入的原始文本没有发生变化
+3. 执行 `split()` 前后，`RecursiveChunker` 实例自身的属性没有发生变化
 
 ## 5. 外部依赖
 
