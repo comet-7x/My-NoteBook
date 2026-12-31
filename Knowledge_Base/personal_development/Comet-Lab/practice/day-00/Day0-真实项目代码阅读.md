@@ -52,9 +52,11 @@ flowchart TB
     Success --> Finish
 ```
 ## 4. 状态变化
-1. 执行 `split()` 的过程中，创建了局部变量：`spans`（作用于split函数），`ordinal`（作用于split函数中的for循环），`span`（作用于`split`函数中的`for`循环）；创建了新对象：`[]`，`list[ChunkDraft]`
-2. 执行 `split()` 前后，传入的原始文本没有发生变化，因为没有做赋值修改操作，只做了索引取值操作
-3. 执行 `split()` 前后，`RecursiveChunker` 实例自身的属性没有发生变化，因为`self._split_range`只进行了取值操作
+1. `split`函数创建了哪些新的局部对象：`text.strip()`
+2. `split`函数创建了哪些新的对象：`list[ChunkDraft]`
+3. `split`函数创建了哪些新的局部变量：`spans`（生命周期是`split`函数），`ordinal`和`span`（生命周期是`split`函数，不是for循环，因为for循环结束后，会保留最后一次循环的值）
+4. 执行 `split`函数前后，传入的原始文本没有发生变化，因为字符串是不可变对象
+5. 执行 `split()` 前后，`RecursiveChunker` 实例自身的属性没有发生变化，因为内部的函数没有做可以影响`RecursiveChunker` 实例自身的属性的操作
 
 ## 5. 外部依赖
 
