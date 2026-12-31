@@ -9,7 +9,7 @@ aliases: []
 
 RAG、Agent、Prompt 工程、向量库等 LLM 应用相关的知识。
 
-> 共 17 篇笔记。本页是该域的 MOC 索引，也是 Graph 里这个域的枢纽节点。
+> 本页收录 18 篇笔记，是该域的 MOC 索引，也是 Graph 里这个域的枢纽节点。
 
 ## Agent
 
@@ -36,6 +36,7 @@ RAG、Agent、Prompt 工程、向量库等 LLM 应用相关的知识。
 - [[Tokenization]]
 - [[docx_parser_internals]]
 - [[recursive_character_text_splitter]]
+- [[从切片计长理解Token数的非可加性|多写一个字母，为什么反而少了两个 token？]]
 - [[知识库QA测试优化]]
 
 ## VectorDB
